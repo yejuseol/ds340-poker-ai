@@ -1,0 +1,8 @@
+rlcard==1.2.0
+pokerkit
+treys
+torch
+numpy
+pandas
+scikit-learn
+matplotlib
