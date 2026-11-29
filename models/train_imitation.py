@@ -79,6 +79,8 @@ print("Majority-class test accuracy:",
 
 # Train network
 best_val_accuracy = 0.0
+patience = 5
+epochs_without_improvement = 0
 
 for epoch in range(EPOCHS):
     model.train()
@@ -106,10 +108,20 @@ for epoch in range(EPOCHS):
 
     if val_accuracy > best_val_accuracy:
         best_val_accuracy = val_accuracy
+        epochs_without_improvement = 0
+
         MODEL_PATH.parent.mkdir(
             parents=True, exist_ok=True
         )
+
         torch.save(model.state_dict(), MODEL_PATH)
+
+    else:
+        epochs_without_improvement += 1
+
+    if epochs_without_improvement >= patience:
+        print(f"Early stopping at epoch {epoch + 1}")
+        break
 
 # Evaluate best saved model on unseen test data
 model.load_state_dict(
