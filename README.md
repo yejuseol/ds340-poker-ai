@@ -1,7 +1,5 @@
 # Poker AI Agents (DS340 Final Project)
 
-Audrey Lee, Yeju Seol
-
 Several Limit Texas Hold'em agents (rule-based, expectiminimax, imitation learning) play each other to compare approaches.
 
 ## Setup
@@ -61,8 +59,3 @@ python experiments/expectiminimax_experiments.py 2000   # rollouts / lookahead /
 - Needs `models/imitation.pt` (not on GitHub, get it from the shared Drive).
 - Data pipeline: `data/parse_phh.py` -> `data/build_dataset.py` -> `models/train_imitation.py` -> `models/evaluate_imitation.py`
 
-## Git workflow
-
-- Don't push to `main` directly. Work on a branch (`feature/expectiminimax`, `feature/data-pipeline`, ...) and open a PR.
-- Tell your teammate before changing anything in `common/`.
-- Don't commit the dataset or model files (see `.gitignore`).
