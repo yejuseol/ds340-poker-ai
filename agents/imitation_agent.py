@@ -9,7 +9,7 @@ from models.imitation_net import ImitationNet
 class ImitationAgent:
     use_raw = False
 
-    def __init__(self, player_id, model_path="models/imitation.pt"):
+    def __init__(self, player_id=None, model_path="models/imitation.pt"):
         self.player_id = player_id
 
         # Recreate the neural network
@@ -31,9 +31,7 @@ class ImitationAgent:
 
     def step(self, state):
         # Convert RLCard state into 108 features
-        features = encode_rlcard_state(
-            state, self.player_id
-        )
+        features = encode_rlcard_state(state)
 
         x = torch.tensor(
             features,

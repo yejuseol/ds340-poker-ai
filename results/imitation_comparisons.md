@@ -65,3 +65,30 @@ than it did against Call.
   for stronger conclusions.
 - Historical ACPC and RLCard feature equivalence
   requires final validation.
+
+  ## Updated Evaluation — After Seat-Swapping Fix
+
+Updated `common/encoding.py` and `agents/imitation_agent.py` to identify the acting player's chip contributions correctly when player positions change.
+
+| Metric | vs. Random | vs. Call | vs. Self |
+|---|---:|---:|---:|
+| Games | 1,000 | 2,000 | 2,000 |
+| Win rate | 77.9% | 44.4% | 48.9% |
+| Tie rate | 0.4% | 4.6% | 2.9% |
+| Average payoff | +1.2970 | +0.3040 | +0.0665 |
+| Approximate 95% CI | Not calculated | [0.1282, 0.4798] | [-0.1277, 0.2607] |
+
+### Action Distributions
+
+| Action | vs. Call | vs. Self |
+|---|---:|---:|
+| Call | 0.1% | 30.4% |
+| Raise | 48.0% | 35.4% |
+| Fold | 2.5% | 6.7% |
+| Check | 49.4% | 27.5% |
+
+### Interpretation
+
+Following the seat-swapping correction, the imitation agent maintained positive average payoffs against Random and Call. The agent earned +0.3040 payoff units per game against Call despite winning only 44.4% of games. In self-play, the tracked average payoff was close to zero, consistent with two identical agents competing against each other.
+
+These results demonstrate that the updated agent remains functional and performs consistently across different opponents. However, additional tests are needed to investigate potential compounding errors and verify performance within the shared tournament framework.

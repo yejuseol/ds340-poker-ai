@@ -87,13 +87,13 @@ def encode_state(record):
     )
 
 
-def encode_rlcard_state(state, player_id):
+def encode_rlcard_state(state, player_id=None):
     """Encode a live RLCard observation."""
 
     raw = state["raw_obs"]
 
-    my_chips = raw["all_chips"][player_id]
-    opponent_chips = raw["all_chips"][1 - player_id]
+    my_chips = raw["my_chips"]
+    opponent_chips = sum(raw["all_chips"]) - my_chips
 
     call_amount = max(
         0, opponent_chips - my_chips
