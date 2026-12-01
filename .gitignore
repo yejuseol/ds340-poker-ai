@@ -10,3 +10,12 @@ data/processed/
 *.npy
 *.pt
 results/*.csv
+
+# Poker datasets
+data/*.phhs.gz
+data/raw/
+data/processed/
+
+# Trained model weights
+models/*.pt
+models/*.pth
