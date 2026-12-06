@@ -64,6 +64,10 @@ def build(h, title, ev):
 
 if __name__ == "__main__":
     hands = json.loads((ROOT / "results" / "hands_emm_vs_imitation.json").read_text())
+    need = max(i for i, _ in PICKS) + 1
+    if len(hands) < need:
+        sys.exit(f"The recording has {len(hands)} hands, but PICKS uses hand #{need - 1}. "
+                 "Run `python experiments/record_hands.py 3000` first.")
     ev = Evaluator()
     data = [build(hands[i], t, ev) for i, t in PICKS]
     template = (ROOT / "experiments" / "replay_template.html").read_text()
