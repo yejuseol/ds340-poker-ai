@@ -54,7 +54,7 @@ class ExpectiminimaxAgent:
             values[a] = self._value_after(root, a, obs["public_cards"], self.lookahead)
 
         best = max(values, key=values.get)
-        return best, {"values": values}
+        return best, {"values": values, "strength": self._strength(obs["public_cards"])}
 
     # ---------- building the search ----------
 
