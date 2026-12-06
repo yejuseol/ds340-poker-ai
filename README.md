@@ -59,3 +59,19 @@ python experiments/expectiminimax_experiments.py 2000   # rollouts / lookahead /
 - Needs `models/imitation.pt` (not on GitHub, get it from the shared Drive).
 - Data pipeline: `data/parse_phh.py` -> `data/build_dataset.py` -> `models/train_imitation.py` -> `models/evaluate_imitation.py`
 
+## Tournament and demo
+
+Needs `models/imitation.pt` in place. Run from the repo's top folder, in this order:
+
+```
+python experiments/run_bracket.py 5000     # semifinals vs Call, then final -> results/bracket.csv
+python experiments/record_hands.py 3000    # Expectiminimax vs Imitation, every hand saved -> results/hands_emm_vs_imitation.json
+python experiments/make_replay.py          # poker table replay page -> results/replay.html (needs the 3,000-hand recording)
+python experiments/make_charts.py          # results/chip_race.png and results/bracket.png
+```
+
+Open `results/replay.html` in Chrome or Safari to step through the recorded hands and see each agent's reasoning.
+
+## AI tools
+
+Parts of the code were written with help from Claude (Anthropic), including the expectiminimax search, the match and tournament scripts, and the replay page. We tested and checked all of it ourselves.
