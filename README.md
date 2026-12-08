@@ -1,6 +1,6 @@
 # Poker AI Agents (DS340 Final Project)
 
-Audrey Lee, Yeju (Chloe) Seol
+Audrey Lee, Yeju Seol
 
 Several Limit Texas Hold'em agents (rule-based, expectiminimax, imitation learning) play each other to compare approaches.
 
@@ -26,15 +26,15 @@ The trained imitation model (`models/imitation.pt`) is included, so retraining i
 
 ## Structure
 
-| Folder | What's inside | Owner |
+| Folder | What's inside | 
 |---|---|---|
-| `common/` | `tournament.py` (match function), `encoding.py` (state encoding) | both |
-| `agents/` | all agents, each has `step(state)` and `eval_step(state)` | both |
-| `search/` | Monte Carlo hand strength | Chloe |
-| `data/` | PHH parsing and dataset building | Audrey |
-| `models/` | imitation network and trained weights | Audrey |
-| `experiments/` | scripts that run matches and experiments | both |
-| `results/` | experiment outputs and figures | both |
+| `common/` | `tournament.py` (match function), `encoding.py` (state encoding) | 
+| `agents/` | all agents, each has `step(state)` and `eval_step(state)` | 
+| `search/` | Monte Carlo hand strength | 
+| `data/` | PHH parsing and dataset building | 
+| `models/` | imitation network and trained weights | 
+| `experiments/` | scripts that run matches and experiments | 
+| `results/` | experiment outputs and figures | 
 
 ## Agent interface
 
