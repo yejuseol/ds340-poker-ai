@@ -12,13 +12,11 @@ class ImitationAgent:
     def __init__(self, player_id=None, model_path="models/imitation.pt"):
         self.player_id = player_id
 
-        # Recreate the neural network
         self.model = ImitationNet(
             input_size=108,
             num_actions=4
         )
 
-        # Load the weights learned from ACPC games
         self.model.load_state_dict(
             torch.load(
                 model_path,
@@ -30,7 +28,6 @@ class ImitationAgent:
         self.model.eval()
 
     def step(self, state):
-        # Convert RLCard state into 108 features
         features = encode_rlcard_state(state)
 
         x = torch.tensor(
@@ -38,11 +35,9 @@ class ImitationAgent:
             dtype=torch.float32
         ).unsqueeze(0)
 
-        # Predict action scores
         with torch.no_grad():
             scores = self.model(x)[0].numpy()
 
-        # Only allow legal poker actions
         legal_actions = list(
             state["legal_actions"].keys()
         )
