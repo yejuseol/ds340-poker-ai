@@ -13,7 +13,6 @@ def run_test(num_games=1000):
     ties = 0
 
     for game in range(num_games):
-        # Switch positions to reduce seat bias
         imitation_seat = game % 2
         random_seat = 1 - imitation_seat
 
