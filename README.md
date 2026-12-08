@@ -1,13 +1,28 @@
 # Poker AI Agents (DS340 Final Project)
 
+Audrey Lee, Yeju (Chloe) Seol
+
 Several Limit Texas Hold'em agents (rule-based, expectiminimax, imitation learning) play each other to compare approaches.
 
-## Setup
+## Quick start
+
+**View the results without running any code:**
+- `results/replay.html`: download it and open it in Chrome or Safari (GitHub's preview won't run it). Use "Example hands" to step through recorded hands with each agent's reasoning, and "Tournament" to watch the bracket play out.
+- `results/bracket.png`, `results/chip_race.png`, `results/imitation_confusion_matrix.png`: figures used in the paper.
+- `results/bracket.csv`, `results/expectiminimax_experiments.csv`, `results/imitation_comparisons.md`: raw numbers behind the paper.
+
+**Reproduce the main results** (Python 3.11+, run everything from this top folder):
 
 ```
 pip install -r requirements.txt
-python experiments/run_baseline.py 10000
+python experiments/run_baseline.py 10000     # about 1 min, baseline checks
+python experiments/run_bracket.py 5000       # about 5 min, tournament (semifinals and final)
+python experiments/record_hands.py 3000      # about 1 min, hands for the replay page
+python experiments/make_replay.py            # builds results/replay.html
+python experiments/make_charts.py            # builds the figures
 ```
+
+The trained imitation model (`models/imitation.pt`) is included, so retraining is not needed. Matches involving the Random agent are not seeded, so those numbers change a little between runs. Results can also differ slightly between machines, but they stay within the reported 95% confidence intervals.
 
 ## Structure
 
@@ -15,11 +30,11 @@ python experiments/run_baseline.py 10000
 |---|---|---|
 | `common/` | `tournament.py` (match function), `encoding.py` (state encoding) | both |
 | `agents/` | all agents, each has `step(state)` and `eval_step(state)` | both |
-| `search/` | Monte Carlo hand strength | A |
-| `data/` | PHH parsing and dataset building | B |
-| `models/` | imitation network | B |
+| `search/` | Monte Carlo hand strength | Chloe |
+| `data/` | PHH parsing and dataset building | Audrey |
+| `models/` | imitation network and trained weights | Audrey |
 | `experiments/` | scripts that run matches and experiments | both |
-| `results/` | outputs (csv files are git-ignored) | both |
+| `results/` | experiment outputs and figures | both |
 
 ## Agent interface
 
@@ -36,9 +51,10 @@ Every agent follows the RLCard format:
 
 | Match | BB/hand |
 |---|---|
-| Random vs Random | ~0 (sanity check) |
-| Call vs Random | +1.14 |
-| Rule vs Random | -0.07 |
+| Random vs Random | -0.01 (sanity check) |
+| Call vs Random | +1.16 |
+| Rule vs Random | -0.03 |
+| Rule vs Call | -0.51 |
 
 Note: RLCard's rule agent is weak. It folds even when checking is free and folds most starting hands.
 
@@ -56,15 +72,29 @@ python experiments/expectiminimax_experiments.py 2000   # rollouts / lookahead /
 
 ## Imitation agent (`agents/imitation_agent.py`)
 
-- Needs `models/imitation.pt` (not on GitHub, get it from the shared Drive).
-- Data pipeline: `data/parse_phh.py` -> `data/build_dataset.py` -> `models/train_imitation.py` -> `models/evaluate_imitation.py`
+- Uses the trained weights in `models/imitation.pt`.
+- Gameplay tests (use `python -m` for these scripts):
+
+```
+python -m experiments.test_imitation       # vs Random
+python -m experiments.compare_imitation    # vs Call and self-play
+```
+
+- Retraining needs the raw ACPC hands from [A Dataset of Poker Hand Histories](https://zenodo.org/records/17136841) saved as `data/raw/acpc-fixedlimit.phhs.gz`. Back up `models/imitation.pt` first, since training overwrites it.
+
+```
+python -m data.parse_phh
+python -m data.build_dataset
+python -m models.train_imitation
+python -m models.evaluate_imitation
+```
 
 ## Tournament and demo
 
-Needs `models/imitation.pt` in place. Run from the repo's top folder, in this order:
+Run from the repo's top folder, in this order:
 
 ```
-python experiments/run_bracket.py 5000     # semifinals vs Call, then final -> results/bracket.csv
+python experiments/run_bracket.py 5000     # semifinals vs Call, then final -> results/bracket.csv, results/bracket_hands.json
 python experiments/record_hands.py 3000    # Expectiminimax vs Imitation, every hand saved -> results/hands_emm_vs_imitation.json
 python experiments/make_replay.py          # poker table replay page -> results/replay.html (needs the 3,000-hand recording)
 python experiments/make_charts.py          # results/chip_race.png and results/bracket.png
@@ -72,6 +102,6 @@ python experiments/make_charts.py          # results/chip_race.png and results/b
 
 Open `results/replay.html` in Chrome or Safari to step through the recorded hands and see each agent's reasoning.
 
-## AI tools
+## AI Disclosure
 
-Parts of the code were written with help from Claude (Anthropic), including the expectiminimax search, the match and tournament scripts, and the replay page. We tested and checked all of it ourselves.
+We came up with the concepts and logic for out imitation learning agent and used AI to help turn our ideas into code. We built and managed the branch in VS Code ourselves, made edits to the AI-generated code, ran and evaluated all the tests, and manually pushed everything to GitHub.
