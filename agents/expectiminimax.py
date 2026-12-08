@@ -119,7 +119,7 @@ class ExpectiminimaxAgent:
             return self._strength(board) * pot - s["me_in"]
 
         nxt = s["round"] + 1
-        new_s = dict(s, round=nxt, raises=0, not_raise=0)  # to_act already = player after the closer
+        new_s = dict(s, round=nxt, raises=0, not_raise=0)
         total = 0.0
         for new_board in self._next_boards(board, BOARD_SIZE[nxt]):
             total += self._node(new_s, new_board, depth - 1)
