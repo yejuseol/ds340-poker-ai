@@ -1,13 +1,3 @@
-"""Tournament bracket: Expectiminimax and Imitation each play the third agent
-(semifinals), then the two winners play each other (final).
-
-Usage:
-    python experiments/run_bracket.py 5000          # third agent = Call (default)
-    python experiments/run_bracket.py 5000 Rule     # pick a different third agent
-
-Saves results/bracket.csv (one row per match) and results/bracket_hands.json
-(every hand's result, used by the tournament view in the replay page).
-"""
 import csv
 import json
 import sys
@@ -27,7 +17,7 @@ import rlcard
 THIRD = {"Call": CallAgent, "Rule": RuleAgent, "Random": RandomAgent}
 
 
-HANDS = {}  # stage -> agent_a's winnings in every hand
+HANDS = {}  
 
 
 def play_match_detailed(agent_a, agent_b, num_hands, seed=0):
@@ -70,7 +60,7 @@ if __name__ == "__main__":
         match("Semifinal 2", "Imitation", agents["Imitation"], third_name, agents[third_name], n),
     ]
     a, b = rows[0]["winner"], rows[1]["winner"]
-    if a == b:  # the third agent won both semifinals
+    if a == b:  
         print(f"{a} won both semifinals, so it is the champion")
     else:
         rows.append(match("Final", a, agents[a], b, agents[b], n))
