@@ -8,7 +8,6 @@ import rlcard
 from agents.imitation_agent import ImitationAgent
 
 
-# RLCard Limit Hold'em action IDs
 ACTIONS = {
     0: "call",
     1: "raise",
@@ -30,7 +29,6 @@ class CallAgent:
         if 0 in legal:
             return 0
 
-        # Defensive fallback for unexpected states
         return next(iter(legal))
 
     def eval_step(self, state):
@@ -53,7 +51,6 @@ class TrackedImitationAgent(ImitationAgent):
 def run_comparison(opponent_type, num_games=2000):
     env = rlcard.make("limit-holdem")
 
-    # Load model once for each possible seat
     imitation_agents = [
         TrackedImitationAgent(player_id=0),
         TrackedImitationAgent(player_id=1)
@@ -67,7 +64,6 @@ def run_comparison(opponent_type, num_games=2000):
     total_decisions = 0
 
     for game in range(num_games):
-        # Swap seats between games
         imitation_seat = game % 2
 
         if opponent_type == "call":
@@ -83,7 +79,6 @@ def run_comparison(opponent_type, num_games=2000):
 
         env.set_agents(agents)
 
-        # Count decisions before the game
         before = sum(
             sum(a.actions_taken.values())
             for a in imitation_agents
@@ -91,8 +86,6 @@ def run_comparison(opponent_type, num_games=2000):
 
         _, rewards = env.run(is_training=False)
 
-        # For self-play, track the perspective
-        # of alternating seats
         reward = rewards[imitation_seat]
         payoffs.append(float(reward))
 
