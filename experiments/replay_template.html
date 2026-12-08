@@ -3,8 +3,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
-/* Layout: mode switch on top; "Example hands" = hand picker, felt table + reasoning panel;
-   "Tournament" = bracket on top, live match board with chip chart below */
+
 :root {
   --bg: #edf1ee; --surface: #ffffff; --fg: #16201b; --muted: #5b6a62; --line: #d3dcd6;
   --felt: #1e5a42; --felt-hi: #2a7154; --rail: #3b2a1f; --slot: rgba(255,255,255,.22);
@@ -45,7 +44,6 @@ h1 .vs { color: var(--muted); font-weight: 500; } h1 .e { color: var(--emm); } h
 .modes button { border: 0; background: transparent; padding: 7px 14px; border-radius: 7px; font-weight: 600; cursor: pointer; }
 .modes button[aria-selected="true"] { background: var(--fg); color: var(--bg); }
 
-/* hand picker */
 .hands { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 900px) { .hands { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pick { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 12px; cursor: pointer; display: grid; gap: 2px; }
@@ -58,7 +56,6 @@ h1 .vs { color: var(--muted); font-weight: 500; } h1 .e { color: var(--emm); } h
 .stage { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
 @media (max-width: 860px) { .stage { grid-template-columns: minmax(0, 1fr); } }
 
-/* table */
 .table { position: relative; border-radius: 200px; padding: 14px; background: var(--rail); min-height: 420px; }
 .felt { position: relative; height: 100%; min-height: 392px; border-radius: 190px;
   background: radial-gradient(ellipse at 50% 45%, var(--felt-hi), var(--felt) 70%);
@@ -113,7 +110,6 @@ h1 .vs { color: var(--muted); font-weight: 500; } h1 .e { color: var(--emm); } h
 .delta { font-family: var(--f-mono); font-weight: 700; }
 .delta.up { color: var(--pos); } .delta.down { color: var(--neg); }
 
-/* controls + log */
 .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .btn { font-weight: 600; font-size: .9rem; border-radius: 8px; padding: 8px 14px; cursor: pointer;
   border: 1px solid var(--line); background: var(--surface); }
@@ -126,7 +122,6 @@ h1 .vs { color: var(--muted); font-weight: 500; } h1 .e { color: var(--emm); } h
 .chip.now { border-color: currentColor; }
 .sep { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 0 4px; }
 
-/* tournament */
 .bracket { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr); align-items: center; gap: 0; }
 @media (max-width: 760px) { .bracket { grid-template-columns: minmax(0, 1fr); gap: 10px; } .bracket .join { display: none; } }
 .col { display: grid; gap: 12px; }
@@ -167,7 +162,6 @@ h1 .vs { color: var(--muted); font-weight: 500; } h1 .e { color: var(--emm); } h
     </div>
   </header>
 
-  <!-- example hands -->
   <section id="view-hands" class="view">
     <div class="hands" id="hands"></div>
     <div class="stage">
@@ -189,7 +183,6 @@ h1 .vs { color: var(--muted); font-weight: 500; } h1 .e { color: var(--emm); } h
     <div class="log" id="log"></div>
   </section>
 
-  <!-- tournament -->
   <section id="view-tour" class="view" hidden>
     <div class="bracket" id="bracket"></div>
     <div class="board2">
@@ -217,7 +210,6 @@ const fmtInt = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.round(Math.abs(v))
 const fmt2 = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
 const $ = id => document.getElementById(id);
 
-/* ---------- mode switch ---------- */
 function setMode(m) {
   $("view-hands").hidden = m !== "hands";
   $("view-tour").hidden = m !== "tour";
@@ -230,7 +222,6 @@ $("mode-hands").onclick = () => setMode("hands");
 $("mode-tour").onclick = () => setMode("tour");
 if (!BRACKET) $("mode-tour").hidden = true;
 
-/* ---------- example hands ---------- */
 let hi = 0, step = 0, timer = null, prevBoardLen = 0;
 
 function cardEl(c, isNew) {
@@ -343,12 +334,11 @@ document.addEventListener("keydown", e => {
 });
 render();
 
-/* ---------- tournament ---------- */
 let tm = 0, tk = 0, tRaf = null, tLast = 0;
 const MATCH_MS = 7000, PAUSE_MS = 1200;
 const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function tState(i) { // "next" | "live" | "done"
+function tState(i) { 
   if (i < tm) return "done";
   if (i > tm) return "next";
   return tk >= BRACKET.matches[i].curve.length - 1 ? "done" : (tRaf || tk > 0 ? "live" : "next");
