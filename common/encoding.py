@@ -12,13 +12,11 @@ def card_to_index(card):
     Convert PokerKit or RLCard cards into an index 0-51.
     """
 
-    # PokerKit: "JACK OF CLUBS (Jc)"
     match = re.search(r"\(([2-9TJQKA][cdhs])\)", card)
 
     if match:
         code = match.group(1)
 
-    # RLCard: "CJ" (club jack)
     elif len(card) == 2 and card[0] in "CDHS":
         code = card[1] + card[0].lower()
 
@@ -72,8 +70,6 @@ def encode_state(record):
     player = record["player"]
     opponent = 1 - player
 
-    # Starting stack = 2000, big blind = 10
-    # These assumptions must match the ACPC hands.
     my_chips = 2000 - record["stacks"][player]
     opponent_chips = 2000 - record["stacks"][opponent]
 
