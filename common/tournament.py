@@ -19,7 +19,7 @@ def play_match(agent_a, agent_b, num_hands=10000, seed=0):
             env.set_agents([agent_b, agent_a])
             a_seat = 1
         _, payoffs = env.run(is_training=False)
-        results.append(payoffs[a_seat])  # RLCard payoffs are already in big blinds
+        results.append(payoffs[a_seat]
 
     results = np.array(results)
     mean = results.mean()
