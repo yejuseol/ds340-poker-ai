@@ -3,12 +3,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
-/* Layout: felt table on the left, the acting AI's reasoning on the right, transport controls and action log underneath */
+/* Layout: mode switch on top; "Example hands" = hand picker, felt table + reasoning panel;
+   "Tournament" = bracket on top, live match board with chip chart below */
 :root {
   --bg: #edf1ee; --surface: #ffffff; --fg: #16201b; --muted: #5b6a62; --line: #d3dcd6;
   --felt: #1e5a42; --felt-hi: #2a7154; --rail: #3b2a1f; --slot: rgba(255,255,255,.22);
-  --emm: #2462a8; --emm-soft: #dce8f6; --imi: #c0440f; --imi-soft: #fae3d6;
-  --pos: #137a3b; --neg: #b3261e; --on-accent: #ffffff;
+  --emm: #2462a8; --emm-soft: #dce8f6; --imi: #c0440f; --imi-soft: #fae3d6; --call: #66746c; --call-soft: #e3e8e5;
+  --pos: #137a3b; --neg: #b3261e; --on-accent: #ffffff; --gold: #f2c94c;
   --card: #fbfaf6; --card-red: #c3262e; --card-black: #1a1a1a;
   --f-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
   --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -17,33 +18,42 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #0e1411; --surface: #161e1a; --fg: #e4ebe6; --muted: #91a198; --line: #29332d;
   --felt: #18493a; --felt-hi: #215c48; --rail: #2a1e16; --slot: rgba(255,255,255,.16);
-  --emm: #6ea8ea; --emm-soft: #1b2c40; --imi: #f08a55; --imi-soft: #3a2418;
+  --emm: #6ea8ea; --emm-soft: #1b2c40; --imi: #f08a55; --imi-soft: #3a2418; --call: #9aa8a0; --call-soft: #232c27;
   --pos: #4ccf7d; --neg: #f07a72; --on-accent: #0e1411; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #0e1411; --surface: #161e1a; --fg: #e4ebe6; --muted: #91a198; --line: #29332d;
   --felt: #18493a; --felt-hi: #215c48; --rail: #2a1e16; --slot: rgba(255,255,255,.16);
-  --emm: #6ea8ea; --emm-soft: #1b2c40; --imi: #f08a55; --imi-soft: #3a2418;
+  --emm: #6ea8ea; --emm-soft: #1b2c40; --imi: #f08a55; --imi-soft: #3a2418; --call: #9aa8a0; --call-soft: #232c27;
   --pos: #4ccf7d; --neg: #f07a72; --on-accent: #0e1411; color-scheme: dark }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.view { display: grid; gap: 16px; min-width: 0; }
 body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
 .wrap { max-width: 1240px; margin: 0 auto; padding-block: 20px 28px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   display: grid; gap: 16px; }
+button { font: inherit; color: inherit; }
+button:focus-visible { outline: 2px solid var(--emm); outline-offset: 2px; }
 
-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
-h1 { font-family: var(--f-display); font-weight: 700; font-size: 1.6rem; letter-spacing: -.01em; margin: 0; text-wrap: balance; }
-h1 .vs { color: var(--muted); font-weight: 500; }
-h1 .e { color: var(--emm); } h1 .i { color: var(--imi); }
-.sub { color: var(--muted); font-size: .85rem; margin: 2px 0 0; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: 1.6rem; letter-spacing: -.01em; margin: 0; }
+h1 .vs { color: var(--muted); font-weight: 500; } h1 .e { color: var(--emm); } h1 .i { color: var(--imi); }
+.unit { font-family: var(--f-mono); font-size: .8rem; color: var(--muted); }
 
-.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-.tab { font: inherit; font-size: .85rem; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
-  border-radius: 999px; padding: 6px 12px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
-.tab[aria-selected="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
-.tab:focus-visible, .btn:focus-visible { outline: 2px solid var(--emm); outline-offset: 2px; }
-.delta { font-family: var(--f-mono); font-size: .78rem; font-weight: 700; }
-.delta.up { color: var(--pos); } .delta.down { color: var(--neg); }
+.modes { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+.modes button { border: 0; background: transparent; padding: 7px 14px; border-radius: 7px; font-weight: 600; cursor: pointer; }
+.modes button[aria-selected="true"] { background: var(--fg); color: var(--bg); }
+
+/* hand picker */
+.hands { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 900px) { .hands { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pick { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 12px; cursor: pointer; display: grid; gap: 2px; }
+.pick[aria-selected="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+.pick .win { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: .92rem; }
+.pick .win b { font-family: var(--f-mono); }
+.pick .what { font-size: .85rem; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 
 .stage { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
 @media (max-width: 860px) { .stage { grid-template-columns: minmax(0, 1fr); } }
@@ -56,21 +66,20 @@ h1 .e { color: var(--emm); } h1 .i { color: var(--imi); }
 @media (max-width: 520px) { .table, .felt { border-radius: 48px; } }
 .seat { display: grid; justify-items: center; gap: 6px; }
 .seat .name { font-family: var(--f-display); font-weight: 700; font-size: .95rem; color: var(--on-accent);
-  padding: 2px 12px; border-radius: 999px; display: inline-flex; gap: 8px; align-items: center; }
+  padding: 2px 12px; border-radius: 999px; }
 .seat.emm .name { background: var(--emm); } .seat.imi .name { background: var(--imi); }
-.seat.win .name { box-shadow: 0 0 0 3px #f2c94c; }
+.seat.win .name { box-shadow: 0 0 0 3px var(--gold); }
 .cards { display: flex; gap: 6px; }
 .bubble { min-height: 26px; font-family: var(--f-mono); font-size: .8rem; font-weight: 700; color: #fff;
   background: rgba(0,0,0,.35); border-radius: 6px; padding: 3px 8px; text-transform: uppercase; letter-spacing: .06em; }
 .bubble:empty { visibility: hidden; }
-.bubble.fresh { background: #f2c94c; color: #1a1a1a; }
+.bubble.fresh { background: var(--gold); color: #1a1a1a; }
 .center { display: grid; justify-items: center; gap: 10px; }
 .board { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .pot { font-family: var(--f-mono); color: #fff; font-size: .9rem; background: rgba(0,0,0,.3); border-radius: 999px; padding: 3px 12px; }
-.street { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.75); }
-
+.street { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.8); }
 .card { width: 52px; height: 74px; border-radius: 6px; background: var(--card); box-shadow: 0 2px 4px rgba(0,0,0,.35);
-  display: grid; place-items: center; font-family: var(--f-display); font-weight: 700; line-height: 1; position: relative; }
+  display: grid; place-items: center; font-family: var(--f-display); font-weight: 700; line-height: 1; }
 .card .r { font-size: 1.35rem; } .card .s { font-size: 1.3rem; }
 .card .in { display: grid; justify-items: center; gap: 2px; }
 .card.red { color: var(--card-red); } .card.black { color: var(--card-black); }
@@ -82,9 +91,7 @@ h1 .e { color: var(--emm); } h1 .i { color: var(--imi); }
 /* reasoning panel */
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 14px; align-content: start; min-width: 0; }
 .who { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.dot { width: 10px; height: 10px; border-radius: 50%; }
 .who h2 { font-family: var(--f-display); font-size: 1.15rem; margin: 0; }
-.how { color: var(--muted); font-size: .85rem; margin: 0; }
 .label { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .meter { height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; }
 .meter > i { display: block; height: 100%; background: var(--emm); border-radius: 6px; transition: width .4s; }
@@ -96,27 +103,55 @@ h1 .e { color: var(--emm); } h1 .i { color: var(--imi); }
 .track { position: relative; height: 18px; border-radius: 4px; background: color-mix(in srgb, var(--line) 55%, transparent); }
 .track .zero { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
 .track i { position: absolute; top: 0; bottom: 0; border-radius: 3px; opacity: .45; transition: all .4s; }
-.bar.chosen .act { font-weight: 700; }
-.bar.chosen .track i { opacity: 1; }
-.bar.chosen .act::after { content: " ←"; color: var(--muted); }
-.note { font-size: .85rem; background: var(--bg); border-radius: 8px; padding: 10px 12px; margin: 0; }
+.bar.chosen .act { font-weight: 700; } .bar.chosen .track i { opacity: 1; }
+.bar.chosen .act::after { content: " ←"; }
+.legend { display: grid; gap: 8px; font-size: .9rem; }
+.legend div { display: flex; gap: 10px; align-items: baseline; }
+.legend .dot { transform: translateY(1px); }
 .result { display: grid; gap: 8px; }
 .result .line { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.delta { font-family: var(--f-mono); font-weight: 700; }
+.delta.up { color: var(--pos); } .delta.down { color: var(--neg); }
 
 /* controls + log */
 .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.btn { font: inherit; font-weight: 600; font-size: .9rem; border-radius: 8px; padding: 8px 14px; cursor: pointer;
-  border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+.btn { font-weight: 600; font-size: .9rem; border-radius: 8px; padding: 8px 14px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); }
 .btn.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .btn:disabled { opacity: .4; cursor: default; }
-.progress { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
-.hint { color: var(--muted); font-size: .8rem; margin-left: auto; }
+.progress { font-size: .85rem; font-variant-numeric: tabular-nums; }
 .log { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 30px; }
 .chip { font-size: .78rem; font-weight: 600; border-radius: 6px; padding: 3px 8px; border: 1px solid transparent; }
 .chip.emm { background: var(--emm-soft); color: var(--emm); } .chip.imi { background: var(--imi-soft); color: var(--imi); }
 .chip.now { border-color: currentColor; }
 .sep { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 0 4px; }
-.foot { color: var(--muted); font-size: .8rem; margin: 0; }
+
+/* tournament */
+.bracket { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr); align-items: center; gap: 0; }
+@media (max-width: 760px) { .bracket { grid-template-columns: minmax(0, 1fr); gap: 10px; } .bracket .join { display: none; } }
+.col { display: grid; gap: 12px; }
+.col h3 { margin: 0; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.join { align-self: stretch; position: relative; }
+.join::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid var(--line); }
+.match { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; gap: 4px; transition: border-color .3s; }
+.match.live { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+.match .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; font-size: .92rem; }
+.match .row span:first-child { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.match .row.won { font-weight: 700; }
+.match .row.lost { opacity: .45; }
+.match .score { font-family: var(--f-mono); font-size: .82rem; font-variant-numeric: tabular-nums; }
+.match .tag { font-size: .72rem; font-weight: 600; color: var(--muted); }
+.champ { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; text-align: center; display: grid; gap: 4px; }
+.champ.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.champ .n { font-family: var(--f-display); font-weight: 700; font-size: 1.2rem; }
+.board2 { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 12px; }
+.board2 h2 { font-family: var(--f-display); font-size: 1.2rem; margin: 0; }
+.tally { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 600px) { .tally { grid-template-columns: minmax(0, 1fr); } }
+.tally div { display: grid; gap: 2px; }
+.tally .v { font-family: var(--f-mono); font-weight: 700; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.chartbox { width: 100%; overflow: hidden; }
+.chartbox svg { width: 100%; height: auto; display: block; }
 @media (prefers-reduced-motion: reduce) { .card.new { animation: none; } .meter > i, .track i { transition: none; } }
 </style>
 
@@ -124,52 +159,78 @@ h1 .e { color: var(--emm); } h1 .i { color: var(--imi); }
   <header>
     <div>
       <h1><span class="e">Expectiminimax</span> <span class="vs">vs</span> <span class="i">Imitation</span></h1>
-      <p class="sub">Heads-up Limit Texas Hold'em, replayed from our recorded matches. Amounts in big blinds (BB).</p>
+      <span class="unit">Limit Texas Hold'em · BB = big blinds</span>
     </div>
-    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="modes" role="tablist">
+      <button id="mode-hands" role="tab" aria-selected="true">Example hands</button>
+      <button id="mode-tour" role="tab" aria-selected="false">Tournament</button>
+    </div>
   </header>
 
-  <div class="stage">
-    <div class="table">
-      <div class="felt">
-        <div class="seat imi" id="seat-imi">
-          <span class="name">Imitation</span>
-          <div class="cards" id="cards-imi"></div>
-          <div class="bubble" id="bub-imi"></div>
-        </div>
-        <div class="center">
-          <div class="street" id="street"></div>
-          <div class="board" id="board"></div>
-          <div class="pot" id="pot"></div>
-        </div>
-        <div class="seat emm" id="seat-emm">
-          <div class="bubble" id="bub-emm"></div>
-          <div class="cards" id="cards-emm"></div>
-          <span class="name">Expectiminimax</span>
+  <!-- example hands -->
+  <section id="view-hands" class="view">
+    <div class="hands" id="hands"></div>
+    <div class="stage">
+      <div class="table">
+        <div class="felt">
+          <div class="seat imi" id="seat-imi"><span class="name">Imitation</span><div class="cards" id="cards-imi"></div><div class="bubble" id="bub-imi"></div></div>
+          <div class="center"><div class="street" id="street"></div><div class="board" id="board"></div><div class="pot" id="pot"></div></div>
+          <div class="seat emm" id="seat-emm"><div class="bubble" id="bub-emm"></div><div class="cards" id="cards-emm"></div><span class="name">Expectiminimax</span></div>
         </div>
       </div>
+      <section class="panel" id="panel" aria-live="polite"></section>
     </div>
-    <section class="panel" id="panel" aria-live="polite"></section>
-  </div>
+    <div class="controls">
+      <button class="btn" id="prev">◀ Prev</button>
+      <button class="btn primary" id="play">▶ Play</button>
+      <button class="btn" id="next">Next ▶</button>
+      <span class="progress" id="progress"></span>
+    </div>
+    <div class="log" id="log"></div>
+  </section>
 
-  <div class="controls">
-    <button class="btn" id="prev">◀ Prev</button>
-    <button class="btn primary" id="play">▶ Play</button>
-    <button class="btn" id="next">Next ▶</button>
-    <span class="progress" id="progress"></span>
-    <span class="hint">Arrow keys step through the hand</span>
-  </div>
-  <div class="log" id="log"></div>
-  <p class="foot">Both hands are shown for the audience. During play, each AI only sees its own two cards.</p>
+  <!-- tournament -->
+  <section id="view-tour" class="view" hidden>
+    <div class="bracket" id="bracket"></div>
+    <div class="board2">
+      <h2 id="t-title"></h2>
+      <div class="tally" id="t-tally"></div>
+      <div class="chartbox" id="t-chart"></div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="t-play">▶ Play tournament</button>
+      <button class="btn" id="t-skip">Skip to end of match</button>
+      <button class="btn" id="t-reset">Restart</button>
+    </div>
+  </section>
 </div>
 
 <script>
-const HANDS = [{"title": "Value bet vs a missed draw", "hands": {"Imitation": ["H4", "H3"], "Expectiminimax": ["D9", "DA"]}, "board": ["HA", "C5", "HK", "CJ", "DK"], "showdown": true, "steps": [{"player": "Expectiminimax", "action": "raise", "board": [], "pot_before": 1.5, "pot_after": 3.0, "strength": 0.6, "values": {"call": 0.2, "raise": 0.4, "fold": -0.5}}, {"player": "Imitation", "action": "call", "board": [], "pot_before": 3.0, "pot_after": 4.0, "probs": {"call": 0.655, "raise": 0.186, "fold": 0.159}}, {"player": "Expectiminimax", "action": "raise", "board": ["HA", "C5", "HK"], "pot_before": 4.0, "pot_after": 5.0, "strength": 0.815, "values": {"raise": 1.89, "check": 1.26}}, {"player": "Imitation", "action": "raise", "board": ["HA", "C5", "HK"], "pot_before": 5.0, "pot_after": 7.0, "probs": {"call": 0.226, "raise": 0.598, "fold": 0.176}}, {"player": "Expectiminimax", "action": "raise", "board": ["HA", "C5", "HK"], "pot_before": 7.0, "pot_after": 9.0, "strength": 0.842, "values": {"call": 2.735, "raise": 3.415, "fold": -3.0}}, {"player": "Imitation", "action": "raise", "board": ["HA", "C5", "HK"], "pot_before": 9.0, "pot_after": 11.0, "probs": {"call": 0.409, "raise": 0.545, "fold": 0.046}}, {"player": "Expectiminimax", "action": "call", "board": ["HA", "C5", "HK"], "pot_before": 11.0, "pot_after": 12.0, "strength": 0.853, "values": {"call": 4.24, "fold": -5.0}}, {"player": "Imitation", "action": "raise", "board": ["HA", "C5", "HK", "CJ"], "pot_before": 12.0, "pot_after": 14.0, "probs": {"raise": 0.68, "fold": 0.0, "check": 0.32}}, {"player": "Expectiminimax", "action": "raise", "board": ["HA", "C5", "HK", "CJ"], "pot_before": 14.0, "pot_after": 18.0, "strength": 0.797, "values": {"call": 4.745, "raise": 5.935, "fold": -6.0}}, {"player": "Imitation", "action": "call", "board": ["HA", "C5", "HK", "CJ"], "pot_before": 18.0, "pot_after": 20.0, "probs": {"call": 0.724, "raise": 0.257, "fold": 0.02}}, {"player": "Expectiminimax", "action": "raise", "board": ["HA", "C5", "HK", "CJ", "DK"], "pot_before": 20.0, "pot_after": 22.0, "strength": 0.852, "values": {"raise": 8.44, "check": 7.035}}, {"player": "Imitation", "action": "call", "board": ["HA", "C5", "HK", "CJ", "DK"], "pot_before": 22.0, "pot_after": 24.0, "probs": {"call": 0.609, "raise": 0.338, "fold": 0.053}}], "final_pot": 24.0, "payoff": {"Imitation": -12.0, "Expectiminimax": 12.0}, "winner": "Expectiminimax", "hand_names": {"Imitation": "Pair", "Expectiminimax": "Two Pair"}}, {"title": "Forcing a fold", "hands": {"Expectiminimax": ["H5", "HA"], "Imitation": ["S7", "S5"]}, "board": ["SA", "SJ", "DQ", "CQ", "C8"], "showdown": false, "steps": [{"player": "Imitation", "action": "raise", "board": [], "pot_before": 1.5, "pot_after": 3.0, "probs": {"call": 0.017, "raise": 0.982, "fold": 0.0}}, {"player": "Expectiminimax", "action": "raise", "board": [], "pot_before": 3.0, "pot_after": 5.0, "strength": 0.618, "values": {"call": 0.475, "raise": 0.71, "fold": -1.0}}, {"player": "Imitation", "action": "call", "board": [], "pot_before": 5.0, "pot_after": 6.0, "probs": {"call": 0.964, "raise": 0.034, "fold": 0.002}}, {"player": "Expectiminimax", "action": "raise", "board": ["SA", "SJ", "DQ"], "pot_before": 6.0, "pot_after": 7.0, "strength": 0.802, "values": {"raise": 2.415, "check": 1.81}}, {"player": "Imitation", "action": "call", "board": ["SA", "SJ", "DQ"], "pot_before": 7.0, "pot_after": 8.0, "probs": {"call": 0.749, "raise": 0.125, "fold": 0.125}}, {"player": "Expectiminimax", "action": "raise", "board": ["SA", "SJ", "DQ", "CQ"], "pot_before": 8.0, "pot_after": 10.0, "strength": 0.813, "values": {"raise": 3.76, "check": 2.505}}, {"player": "Imitation", "action": "call", "board": ["SA", "SJ", "DQ", "CQ"], "pot_before": 10.0, "pot_after": 12.0, "probs": {"call": 0.752, "raise": 0.06, "fold": 0.187}}, {"player": "Expectiminimax", "action": "raise", "board": ["SA", "SJ", "DQ", "CQ", "C8"], "pot_before": 12.0, "pot_after": 14.0, "strength": 0.813, "values": {"raise": 5.015, "check": 3.76}}, {"player": "Imitation", "action": "fold", "board": ["SA", "SJ", "DQ", "CQ", "C8"], "pot_before": 14.0, "pot_after": 14.0, "probs": {"call": 0.436, "raise": 0.082, "fold": 0.482}}], "final_pot": 14.0, "payoff": {"Expectiminimax": 6.0, "Imitation": -6.0}, "winner": "Expectiminimax", "hand_names": null}, {"title": "Imitation's river bluff", "hands": {"Imitation": ["S7", "D9"], "Expectiminimax": ["DT", "D8"]}, "board": ["H4", "CA", "H2", "DA", "H3"], "showdown": false, "steps": [{"player": "Expectiminimax", "action": "raise", "board": [], "pot_before": 1.5, "pot_after": 3.0, "strength": 0.6, "values": {"call": 0.2, "raise": 0.4, "fold": -0.5}}, {"player": "Imitation", "action": "call", "board": [], "pot_before": 3.0, "pot_after": 4.0, "probs": {"call": 0.58, "raise": 0.419, "fold": 0.0}}, {"player": "Expectiminimax", "action": "check", "board": ["H4", "CA", "H2"], "pot_before": 4.0, "pot_after": 4.0, "strength": 0.265, "values": {"raise": -1.88, "check": -1.41}}, {"player": "Imitation", "action": "check", "board": ["H4", "CA", "H2"], "pot_before": 4.0, "pot_after": 4.0, "probs": {"raise": 0.424, "fold": 0.0, "check": 0.576}}, {"player": "Expectiminimax", "action": "check", "board": ["H4", "CA", "H2", "DA"], "pot_before": 4.0, "pot_after": 4.0, "strength": 0.277, "values": {"raise": -2.68, "check": -1.785}}, {"player": "Imitation", "action": "raise", "board": ["H4", "CA", "H2", "DA"], "pot_before": 4.0, "pot_after": 6.0, "probs": {"raise": 0.511, "fold": 0.0, "check": 0.489}}, {"player": "Expectiminimax", "action": "call", "board": ["H4", "CA", "H2", "DA"], "pot_before": 6.0, "pot_after": 8.0, "strength": 0.28, "values": {"call": -1.76, "raise": -3.52, "fold": -2.0}}, {"player": "Imitation", "action": "raise", "board": ["H4", "CA", "H2", "DA", "H3"], "pot_before": 8.0, "pot_after": 10.0, "probs": {"raise": 0.548, "fold": 0.0, "check": 0.452}}, {"player": "Expectiminimax", "action": "fold", "board": ["H4", "CA", "H2", "DA", "H3"], "pot_before": 10.0, "pot_after": 10.0, "strength": 0.108, "values": {"call": -4.7, "raise": -7.835, "fold": -4.0}}], "final_pot": 10.0, "payoff": {"Imitation": 4.0, "Expectiminimax": -4.0}, "winner": "Imitation", "hand_names": null}, {"title": "Flush over flush", "hands": {"Expectiminimax": ["H7", "HT"], "Imitation": ["SK", "HK"]}, "board": ["H4", "H9", "HA", "S8", "H6"], "showdown": true, "steps": [{"player": "Expectiminimax", "action": "call", "board": [], "pot_before": 1.5, "pot_after": 2.0, "strength": 0.482, "values": {"call": -0.075, "raise": -0.11, "fold": -0.5}}, {"player": "Imitation", "action": "raise", "board": [], "pot_before": 2.0, "pot_after": 3.0, "probs": {"raise": 0.999, "fold": 0.0, "check": 0.001}}, {"player": "Expectiminimax", "action": "raise", "board": [], "pot_before": 3.0, "pot_after": 5.0, "strength": 0.512, "values": {"call": 0.045, "raise": 0.07, "fold": -1.0}}, {"player": "Imitation", "action": "call", "board": [], "pot_before": 5.0, "pot_after": 6.0, "probs": {"call": 0.815, "raise": 0.185, "fold": 0.0}}, {"player": "Expectiminimax", "action": "raise", "board": ["H4", "H9", "HA"], "pot_before": 6.0, "pot_after": 7.0, "strength": 0.933, "values": {"raise": 3.0, "check": 2.6}}, {"player": "Imitation", "action": "raise", "board": ["H4", "H9", "HA"], "pot_before": 7.0, "pot_after": 9.0, "probs": {"call": 0.339, "raise": 0.661, "fold": 0.0}}, {"player": "Expectiminimax", "action": "raise", "board": ["H4", "H9", "HA"], "pot_before": 9.0, "pot_after": 11.0, "strength": 0.927, "values": {"call": 4.265, "raise": 5.0, "fold": -4.0}}, {"player": "Imitation", "action": "raise", "board": ["H4", "H9", "HA"], "pot_before": 11.0, "pot_after": 13.0, "probs": {"call": 0.441, "raise": 0.559, "fold": 0.0}}, {"player": "Expectiminimax", "action": "call", "board": ["H4", "H9", "HA"], "pot_before": 13.0, "pot_after": 14.0, "strength": 0.933, "values": {"call": 6.065, "fold": -6.0}}, {"player": "Imitation", "action": "raise", "board": ["H4", "H9", "HA", "S8"], "pot_before": 14.0, "pot_after": 16.0, "probs": {"raise": 0.641, "fold": 0.0, "check": 0.359}}, {"player": "Expectiminimax", "action": "raise", "board": ["H4", "H9", "HA", "S8"], "pot_before": 16.0, "pot_after": 20.0, "strength": 0.94, "values": {"call": 7.92, "raise": 9.0, "fold": -7.0}}, {"player": "Imitation", "action": "call", "board": ["H4", "H9", "HA", "S8"], "pot_before": 20.0, "pot_after": 22.0, "probs": {"call": 0.932, "raise": 0.06, "fold": 0.008}}, {"player": "Expectiminimax", "action": "raise", "board": ["H4", "H9", "HA", "S8", "H6"], "pot_before": 22.0, "pot_after": 24.0, "strength": 0.843, "values": {"raise": 8.925, "check": 7.555}}, {"player": "Imitation", "action": "call", "board": ["H4", "H9", "HA", "S8", "H6"], "pot_before": 24.0, "pot_after": 26.0, "probs": {"call": 0.918, "raise": 0.071, "fold": 0.011}}], "final_pot": 26.0, "payoff": {"Expectiminimax": -13.0, "Imitation": 13.0}, "winner": "Imitation", "hand_names": {"Expectiminimax": "Flush", "Imitation": "Flush"}}];
+const HANDS = [{"title": "Two pair beats a missed flush draw", "hands": {"Imitation": ["H4", "H3"], "Expectiminimax": ["D9", "DA"]}, "board": ["HA", "C5", "HK", "CJ", "DK"], "showdown": true, "steps": [{"player": "Expectiminimax", "action": "raise", "board": [], "pot_before": 1.5, "pot_after": 3.0, "strength": 0.6, "values": {"call": 0.2, "raise": 0.4, "fold": -0.5}}, {"player": "Imitation", "action": "call", "board": [], "pot_before": 3.0, "pot_after": 4.0, "probs": {"call": 0.655, "raise": 0.186, "fold": 0.159}}, {"player": "Expectiminimax", "action": "raise", "board": ["HA", "C5", "HK"], "pot_before": 4.0, "pot_after": 5.0, "strength": 0.815, "values": {"raise": 1.89, "check": 1.26}}, {"player": "Imitation", "action": "raise", "board": ["HA", "C5", "HK"], "pot_before": 5.0, "pot_after": 7.0, "probs": {"call": 0.226, "raise": 0.598, "fold": 0.176}}, {"player": "Expectiminimax", "action": "raise", "board": ["HA", "C5", "HK"], "pot_before": 7.0, "pot_after": 9.0, "strength": 0.842, "values": {"call": 2.735, "raise": 3.415, "fold": -3.0}}, {"player": "Imitation", "action": "raise", "board": ["HA", "C5", "HK"], "pot_before": 9.0, "pot_after": 11.0, "probs": {"call": 0.409, "raise": 0.545, "fold": 0.046}}, {"player": "Expectiminimax", "action": "call", "board": ["HA", "C5", "HK"], "pot_before": 11.0, "pot_after": 12.0, "strength": 0.853, "values": {"call": 4.24, "fold": -5.0}}, {"player": "Imitation", "action": "raise", "board": ["HA", "C5", "HK", "CJ"], "pot_before": 12.0, "pot_after": 14.0, "probs": {"raise": 0.68, "fold": 0.0, "check": 0.32}}, {"player": "Expectiminimax", "action": "raise", "board": ["HA", "C5", "HK", "CJ"], "pot_before": 14.0, "pot_after": 18.0, "strength": 0.797, "values": {"call": 4.745, "raise": 5.935, "fold": -6.0}}, {"player": "Imitation", "action": "call", "board": ["HA", "C5", "HK", "CJ"], "pot_before": 18.0, "pot_after": 20.0, "probs": {"call": 0.724, "raise": 0.257, "fold": 0.02}}, {"player": "Expectiminimax", "action": "raise", "board": ["HA", "C5", "HK", "CJ", "DK"], "pot_before": 20.0, "pot_after": 22.0, "strength": 0.852, "values": {"raise": 8.44, "check": 7.035}}, {"player": "Imitation", "action": "call", "board": ["HA", "C5", "HK", "CJ", "DK"], "pot_before": 22.0, "pot_after": 24.0, "probs": {"call": 0.609, "raise": 0.338, "fold": 0.053}}], "final_pot": 24.0, "payoff": {"Imitation": -12.0, "Expectiminimax": 12.0}, "winner": "Expectiminimax", "hand_names": {"Imitation": "Pair", "Expectiminimax": "Two Pair"}}, {"title": "Keeps raising until Imitation folds", "hands": {"Expectiminimax": ["H5", "HA"], "Imitation": ["S7", "S5"]}, "board": ["SA", "SJ", "DQ", "CQ", "C8"], "showdown": false, "steps": [{"player": "Imitation", "action": "raise", "board": [], "pot_before": 1.5, "pot_after": 3.0, "probs": {"call": 0.017, "raise": 0.982, "fold": 0.0}}, {"player": "Expectiminimax", "action": "raise", "board": [], "pot_before": 3.0, "pot_after": 5.0, "strength": 0.618, "values": {"call": 0.475, "raise": 0.71, "fold": -1.0}}, {"player": "Imitation", "action": "call", "board": [], "pot_before": 5.0, "pot_after": 6.0, "probs": {"call": 0.964, "raise": 0.034, "fold": 0.002}}, {"player": "Expectiminimax", "action": "raise", "board": ["SA", "SJ", "DQ"], "pot_before": 6.0, "pot_after": 7.0, "strength": 0.802, "values": {"raise": 2.415, "check": 1.81}}, {"player": "Imitation", "action": "call", "board": ["SA", "SJ", "DQ"], "pot_before": 7.0, "pot_after": 8.0, "probs": {"call": 0.749, "raise": 0.125, "fold": 0.125}}, {"player": "Expectiminimax", "action": "raise", "board": ["SA", "SJ", "DQ", "CQ"], "pot_before": 8.0, "pot_after": 10.0, "strength": 0.813, "values": {"raise": 3.76, "check": 2.505}}, {"player": "Imitation", "action": "call", "board": ["SA", "SJ", "DQ", "CQ"], "pot_before": 10.0, "pot_after": 12.0, "probs": {"call": 0.752, "raise": 0.06, "fold": 0.187}}, {"player": "Expectiminimax", "action": "raise", "board": ["SA", "SJ", "DQ", "CQ", "C8"], "pot_before": 12.0, "pot_after": 14.0, "strength": 0.813, "values": {"raise": 5.015, "check": 3.76}}, {"player": "Imitation", "action": "fold", "board": ["SA", "SJ", "DQ", "CQ", "C8"], "pot_before": 14.0, "pot_after": 14.0, "probs": {"call": 0.436, "raise": 0.082, "fold": 0.482}}], "final_pot": 14.0, "payoff": {"Expectiminimax": 6.0, "Imitation": -6.0}, "winner": "Expectiminimax", "hand_names": null}, {"title": "Imitation bluffs and Expectiminimax folds", "hands": {"Imitation": ["S7", "D9"], "Expectiminimax": ["DT", "D8"]}, "board": ["H4", "CA", "H2", "DA", "H3"], "showdown": false, "steps": [{"player": "Expectiminimax", "action": "raise", "board": [], "pot_before": 1.5, "pot_after": 3.0, "strength": 0.6, "values": {"call": 0.2, "raise": 0.4, "fold": -0.5}}, {"player": "Imitation", "action": "call", "board": [], "pot_before": 3.0, "pot_after": 4.0, "probs": {"call": 0.58, "raise": 0.419, "fold": 0.0}}, {"player": "Expectiminimax", "action": "check", "board": ["H4", "CA", "H2"], "pot_before": 4.0, "pot_after": 4.0, "strength": 0.265, "values": {"raise": -1.88, "check": -1.41}}, {"player": "Imitation", "action": "check", "board": ["H4", "CA", "H2"], "pot_before": 4.0, "pot_after": 4.0, "probs": {"raise": 0.424, "fold": 0.0, "check": 0.576}}, {"player": "Expectiminimax", "action": "check", "board": ["H4", "CA", "H2", "DA"], "pot_before": 4.0, "pot_after": 4.0, "strength": 0.277, "values": {"raise": -2.68, "check": -1.785}}, {"player": "Imitation", "action": "raise", "board": ["H4", "CA", "H2", "DA"], "pot_before": 4.0, "pot_after": 6.0, "probs": {"raise": 0.511, "fold": 0.0, "check": 0.489}}, {"player": "Expectiminimax", "action": "call", "board": ["H4", "CA", "H2", "DA"], "pot_before": 6.0, "pot_after": 8.0, "strength": 0.28, "values": {"call": -1.76, "raise": -3.52, "fold": -2.0}}, {"player": "Imitation", "action": "raise", "board": ["H4", "CA", "H2", "DA", "H3"], "pot_before": 8.0, "pot_after": 10.0, "probs": {"raise": 0.548, "fold": 0.0, "check": 0.452}}, {"player": "Expectiminimax", "action": "fold", "board": ["H4", "CA", "H2", "DA", "H3"], "pot_before": 10.0, "pot_after": 10.0, "strength": 0.108, "values": {"call": -4.7, "raise": -7.835, "fold": -4.0}}], "final_pot": 10.0, "payoff": {"Imitation": 4.0, "Expectiminimax": -4.0}, "winner": "Imitation", "hand_names": null}, {"title": "Higher flush wins a big pot", "hands": {"Expectiminimax": ["H7", "HT"], "Imitation": ["SK", "HK"]}, "board": ["H4", "H9", "HA", "S8", "H6"], "showdown": true, "steps": [{"player": "Expectiminimax", "action": "call", "board": [], "pot_before": 1.5, "pot_after": 2.0, "strength": 0.482, "values": {"call": -0.075, "raise": -0.11, "fold": -0.5}}, {"player": "Imitation", "action": "raise", "board": [], "pot_before": 2.0, "pot_after": 3.0, "probs": {"raise": 0.999, "fold": 0.0, "check": 0.001}}, {"player": "Expectiminimax", "action": "raise", "board": [], "pot_before": 3.0, "pot_after": 5.0, "strength": 0.512, "values": {"call": 0.045, "raise": 0.07, "fold": -1.0}}, {"player": "Imitation", "action": "call", "board": [], "pot_before": 5.0, "pot_after": 6.0, "probs": {"call": 0.815, "raise": 0.185, "fold": 0.0}}, {"player": "Expectiminimax", "action": "raise", "board": ["H4", "H9", "HA"], "pot_before": 6.0, "pot_after": 7.0, "strength": 0.933, "values": {"raise": 3.0, "check": 2.6}}, {"player": "Imitation", "action": "raise", "board": ["H4", "H9", "HA"], "pot_before": 7.0, "pot_after": 9.0, "probs": {"call": 0.339, "raise": 0.661, "fold": 0.0}}, {"player": "Expectiminimax", "action": "raise", "board": ["H4", "H9", "HA"], "pot_before": 9.0, "pot_after": 11.0, "strength": 0.927, "values": {"call": 4.265, "raise": 5.0, "fold": -4.0}}, {"player": "Imitation", "action": "raise", "board": ["H4", "H9", "HA"], "pot_before": 11.0, "pot_after": 13.0, "probs": {"call": 0.441, "raise": 0.559, "fold": 0.0}}, {"player": "Expectiminimax", "action": "call", "board": ["H4", "H9", "HA"], "pot_before": 13.0, "pot_after": 14.0, "strength": 0.933, "values": {"call": 6.065, "fold": -6.0}}, {"player": "Imitation", "action": "raise", "board": ["H4", "H9", "HA", "S8"], "pot_before": 14.0, "pot_after": 16.0, "probs": {"raise": 0.641, "fold": 0.0, "check": 0.359}}, {"player": "Expectiminimax", "action": "raise", "board": ["H4", "H9", "HA", "S8"], "pot_before": 16.0, "pot_after": 20.0, "strength": 0.94, "values": {"call": 7.92, "raise": 9.0, "fold": -7.0}}, {"player": "Imitation", "action": "call", "board": ["H4", "H9", "HA", "S8"], "pot_before": 20.0, "pot_after": 22.0, "probs": {"call": 0.932, "raise": 0.06, "fold": 0.008}}, {"player": "Expectiminimax", "action": "raise", "board": ["H4", "H9", "HA", "S8", "H6"], "pot_before": 22.0, "pot_after": 24.0, "strength": 0.843, "values": {"raise": 8.925, "check": 7.555}}, {"player": "Imitation", "action": "call", "board": ["H4", "H9", "HA", "S8", "H6"], "pot_before": 24.0, "pot_after": 26.0, "probs": {"call": 0.918, "raise": 0.071, "fold": 0.011}}], "final_pot": 26.0, "payoff": {"Expectiminimax": -13.0, "Imitation": 13.0}, "winner": "Imitation", "hand_names": {"Expectiminimax": "Flush", "Imitation": "Flush"}}];
+const BRACKET = {"matches": [{"stage": "Semifinal 1", "a": "Expectiminimax", "b": "Call", "hands": 5000, "winner": "Expectiminimax", "step": 10, "curve": [0.0, -1.0, 8.0, 46.0, 48.0, 60.0, 51.0, 66.0, 59.0, 49.5, 64.0, 81.5, 91.5, 85.5, 77.0, 80.5, 86.5, 89.5, 97.0, 109.0, 119.0, 119.0, 132.0, 147.5, 142.5, 134.5, 171.5, 196.0, 219.0, 215.5, 232.5, 247.5, 271.5, 277.0, 296.0, 300.0, 314.0, 307.0, 304.0, 323.5, 349.0, 376.0, 388.0, 395.0, 420.0, 428.5, 437.5, 459.0, 444.0, 462.0, 462.0, 472.5, 503.5, 529.5, 541.5, 582.5, 601.5, 608.5, 590.0, 607.5, 618.0, 619.5, 628.5, 637.5, 649.0, 650.0, 640.5, 638.5, 657.5, 661.0, 671.5, 674.5, 661.5, 678.5, 672.5, 700.5, 713.5, 746.5, 769.5, 773.5, 791.5, 810.0, 814.5, 831.5, 818.0, 830.5, 843.5, 840.0, 846.0, 855.0, 858.0, 888.0, 906.0, 907.0, 921.5, 918.5, 935.0, 925.0, 940.0, 958.5, 962.0, 978.5, 1021.5, 1026.5, 1031.0, 1045.0, 1040.0, 1047.0, 1038.5, 1025.5, 1039.5, 1044.0, 1056.5, 1059.5, 1047.5, 1066.5, 1091.5, 1079.5, 1092.0, 1101.5, 1128.5, 1156.5, 1169.5, 1184.0, 1175.0, 1178.5, 1180.0, 1198.5, 1235.5, 1252.5, 1253.0, 1266.0, 1284.0, 1291.5, 1303.5, 1295.5, 1305.0, 1320.5, 1328.5, 1335.0, 1334.0, 1340.0, 1331.5, 1361.0, 1391.0, 1390.0, 1396.5, 1416.5, 1419.0, 1442.0, 1455.0, 1485.0, 1485.0, 1490.5, 1494.0, 1513.5, 1541.0, 1558.5, 1566.0, 1576.0, 1590.5, 1597.5, 1617.0, 1620.0, 1636.0, 1638.0, 1635.5, 1654.5, 1676.5, 1708.0, 1714.0, 1692.0, 1705.5, 1684.0, 1709.0, 1719.5, 1725.5, 1747.5, 1748.5, 1760.5, 1784.5, 1790.0, 1797.0, 1792.0, 1775.0, 1760.0, 1778.0, 1778.5, 1764.0, 1778.0, 1798.0, 1812.5, 1817.5, 1814.0, 1837.0, 1854.5, 1880.5, 1894.5, 1893.5, 1912.5, 1914.0, 1921.5, 1935.5, 1925.0, 1944.5, 1957.5, 1976.5, 1990.0, 2016.0, 2013.0, 2028.0, 2051.0, 2048.5, 2055.5, 2062.5, 2059.5, 2071.5, 2079.0, 2095.0, 2092.0, 2081.0, 2111.5, 2118.5, 2140.0, 2124.0, 2180.0, 2201.0, 2220.0, 2232.5, 2234.0, 2244.5, 2280.0, 2292.5, 2295.5, 2297.0, 2310.0, 2295.0, 2300.0, 2323.0, 2334.5, 2320.0, 2330.5, 2340.5, 2340.5, 2366.5, 2380.5, 2407.5, 2409.5, 2422.5, 2437.5, 2454.5, 2423.5, 2423.5, 2434.5, 2442.5, 2460.5, 2458.5, 2454.0, 2450.0, 2460.5, 2470.5, 2477.0, 2493.0, 2492.0, 2508.5, 2514.5, 2532.0, 2564.0, 2579.0, 2585.0, 2562.5, 2559.5, 2571.5, 2593.5, 2629.5, 2636.5, 2642.5, 2666.5, 2669.0, 2687.0, 2707.0, 2709.0, 2709.0, 2715.0, 2730.0, 2738.0, 2750.5, 2763.5, 2796.0, 2796.0, 2828.0, 2819.0, 2866.0, 2890.0, 2883.0, 2902.5, 2905.0, 2942.5, 2953.5, 2976.0, 3005.0, 3041.0, 3073.0, 3109.0, 3146.5, 3166.0, 3176.5, 3169.5, 3200.5, 3224.5, 3231.5, 3233.5, 3237.5, 3235.5, 3262.5, 3299.5, 3315.5, 3319.5, 3333.5, 3322.5, 3326.5, 3361.5, 3353.5, 3374.5, 3402.5, 3413.0, 3454.5, 3456.5, 3473.5, 3492.5, 3523.5, 3537.0, 3529.0, 3546.0, 3573.5, 3603.0, 3608.0, 3630.0, 3649.5, 3669.5, 3677.5, 3692.0, 3719.0, 3730.5, 3743.0, 3739.5, 3730.5, 3753.5, 3769.5, 3759.0, 3766.0, 3781.0, 3796.0, 3805.0, 3815.0, 3831.0, 3834.0, 3857.5, 3868.5, 3894.0, 3899.0, 3920.0, 3933.0, 3935.5, 3965.5, 3952.5, 3990.0, 3976.0, 4025.0, 4020.5, 4025.5, 4030.5, 4045.5, 4045.5, 4076.5, 4064.5, 4055.0, 4044.5, 4080.5, 4076.5, 4094.0, 4106.0, 4086.5, 4070.5, 4066.0, 4063.5, 4071.5, 4086.5, 4103.5, 4118.0, 4127.0, 4127.0, 4114.5, 4149.5, 4146.5, 4145.5, 4157.5, 4172.5, 4161.5, 4160.0, 4173.0, 4170.5, 4193.0, 4208.0, 4207.5, 4249.5, 4267.0, 4291.0, 4305.0, 4302.0, 4324.0, 4350.0, 4357.0, 4374.5, 4380.0, 4409.5, 4428.5, 4447.5, 4459.0, 4485.5, 4491.5, 4495.5, 4519.5, 4541.5, 4571.0, 4578.0, 4567.5, 4559.0, 4585.0, 4596.0, 4608.5, 4619.5, 4608.5, 4624.0, 4617.5, 4642.0, 4652.0, 4665.0, 4675.0, 4659.0, 4690.5, 4705.5, 4725.0, 4720.5, 4729.0, 4742.5, 4745.0, 4753.0, 4775.0, 4783.5, 4808.0, 4821.0, 4848.0, 4849.5, 4881.0, 4863.5, 4850.5, 4875.5, 4903.0, 4909.5, 4915.5, 4911.5, 4913.5, 4921.5, 4925.5, 4943.5, 4952.5, 4953.0, 4963.0, 5007.0, 5014.5, 5004.5, 5033.0, 5042.5, 5051.0, 5070.0, 5094.0, 5095.0, 5116.5, 5124.5, 5112.5, 5089.0, 5082.0, 5089.0, 5076.5, 5091.5, 5100.5, 5111.5, 5134.5, 5127.5, 5161.0, 5176.0, 5181.0, 5212.5, 5238.5, 5248.0, 5249.0, 5269.0, 5283.0, 5280.0, 5309.5]}, {"stage": "Semifinal 2", "a": "Imitation", "b": "Call", "hands": 5000, "winner": "Imitation", "step": 10, "curve": [0.0, -12.5, -11.0, 14.0, 3.0, 14.0, 2.0, -8.0, -20.0, -33.0, -26.5, -13.5, -21.5, -46.5, -65.0, -77.0, -79.0, -83.0, -90.0, -84.5, -88.5, -100.5, -110.0, -117.0, -141.0, -157.0, -145.0, -126.0, -103.0, -120.0, -114.5, -102.0, -87.0, -93.5, -90.0, -95.5, -100.5, -105.0, -103.5, -108.5, -94.5, -71.0, -80.0, -85.5, -74.0, -79.0, -69.5, -60.0, -66.0, -52.5, -51.5, -38.0, -20.0, -10.0, 9.0, 44.0, 41.5, 39.5, 36.0, 41.0, 41.5, 39.0, 37.0, 36.0, 36.5, 25.5, 21.0, 25.0, 20.0, 11.5, 14.5, 11.0, -16.0, 2.0, -14.5, 8.0, 22.0, 31.5, 49.5, 40.5, 46.0, 59.5, 56.0, 59.0, 37.0, 29.5, 44.5, 49.0, 50.0, 45.0, 28.0, 51.0, 43.5, 40.0, 44.5, 34.5, 29.0, 19.0, 29.0, 41.5, 32.5, 40.5, 73.5, 61.5, 62.5, 70.0, 58.0, 50.0, 44.5, 22.5, 27.5, 24.0, 31.0, 29.5, 11.0, 31.0, 54.5, 47.0, 33.5, 36.5, 37.5, 64.0, 69.0, 63.0, 55.0, 48.0, 35.5, 55.0, 94.0, 100.5, 97.5, 87.5, 96.0, 83.5, 101.0, 98.0, 91.0, 86.5, 75.5, 70.5, 69.0, 77.0, 67.5, 89.0, 111.0, 108.0, 109.0, 110.5, 107.0, 129.5, 134.0, 136.0, 120.5, 122.0, 117.0, 127.5, 145.0, 165.5, 176.0, 178.0, 175.5, 178.0, 180.5, 177.0, 182.0, 178.0, 171.5, 176.0, 187.0, 211.5, 216.5, 204.5, 198.5, 178.0, 187.5, 208.0, 199.5, 208.5, 206.5, 212.5, 226.5, 212.0, 202.0, 189.0, 191.5, 174.5, 163.5, 149.0, 122.5, 128.5, 132.5, 136.0, 120.0, 109.0, 125.0, 118.0, 127.0, 130.5, 126.5, 129.5, 130.0, 120.5, 120.5, 101.5, 97.5, 103.5, 103.0, 96.5, 103.0, 101.0, 106.5, 124.5, 127.0, 129.0, 135.0, 128.0, 132.0, 132.5, 135.0, 130.0, 120.0, 137.5, 141.5, 149.0, 127.5, 168.5, 171.5, 180.0, 177.5, 160.5, 165.5, 187.5, 198.5, 200.0, 208.0, 226.5, 211.5, 209.0, 232.0, 236.0, 220.5, 229.0, 224.0, 218.0, 231.5, 233.5, 264.5, 260.5, 264.5, 270.5, 279.5, 260.0, 237.5, 247.5, 251.5, 265.5, 275.0, 263.0, 253.0, 267.5, 270.0, 276.5, 280.0, 282.5, 289.5, 274.0, 291.0, 309.5, 305.5, 308.5, 288.0, 282.5, 274.5, 277.0, 307.0, 301.0, 301.5, 301.5, 300.5, 305.0, 304.0, 309.0, 300.0, 304.5, 319.5, 327.0, 337.5, 350.0, 362.0, 358.5, 390.5, 388.5, 417.5, 435.0, 405.5, 403.0, 409.5, 435.0, 426.5, 434.0, 445.5, 459.0, 481.0, 497.0, 513.5, 513.5, 518.5, 504.5, 516.5, 527.5, 524.0, 520.5, 524.5, 521.0, 536.5, 553.5, 565.5, 570.5, 582.0, 554.5, 539.5, 567.5, 561.0, 567.0, 580.5, 581.0, 593.5, 598.0, 608.0, 627.5, 657.5, 659.5, 650.0, 660.5, 675.5, 684.0, 688.0, 697.5, 720.0, 724.5, 732.5, 713.5, 716.5, 715.0, 718.0, 716.0, 719.5, 735.0, 736.5, 728.0, 714.0, 719.5, 726.5, 727.0, 710.0, 727.0, 714.0, 722.5, 728.0, 737.0, 747.0, 759.0, 761.5, 758.0, 774.0, 761.5, 797.5, 789.5, 817.0, 796.5, 796.5, 787.5, 784.0, 779.5, 791.5, 790.5, 765.0, 752.0, 776.0, 766.5, 785.0, 789.0, 765.5, 758.0, 752.5, 749.0, 753.5, 758.0, 771.5, 774.0, 786.0, 793.0, 790.5, 812.0, 810.0, 810.0, 821.5, 829.5, 803.0, 786.5, 793.5, 800.5, 814.0, 813.0, 797.0, 830.5, 846.5, 864.5, 872.5, 870.5, 876.5, 893.5, 897.5, 907.0, 914.5, 932.5, 947.5, 947.5, 968.0, 963.5, 969.5, 974.5, 986.5, 1002.5, 1017.0, 1007.0, 981.5, 972.5, 1000.5, 1011.5, 1020.5, 1021.0, 1004.0, 1000.5, 988.5, 1001.5, 1002.5, 1023.0, 1014.0, 993.5, 1017.0, 1022.0, 1026.5, 1026.0, 1029.5, 1049.0, 1037.5, 1035.5, 1044.5, 1053.5, 1072.5, 1059.5, 1074.5, 1069.0, 1079.5, 1066.0, 1044.0, 1057.0, 1074.5, 1072.0, 1083.0, 1072.5, 1069.0, 1077.0, 1077.5, 1084.5, 1076.5, 1071.5, 1090.5, 1118.0, 1108.5, 1085.0, 1103.5, 1111.5, 1116.0, 1123.5, 1130.5, 1124.0, 1135.5, 1131.5, 1108.0, 1081.5, 1070.5, 1079.0, 1062.0, 1074.0, 1084.5, 1078.5, 1098.0, 1083.0, 1092.5, 1099.5, 1094.5, 1116.0, 1126.0, 1127.0, 1114.0, 1126.0, 1124.0, 1119.0, 1120.0]}, {"stage": "Final", "a": "Expectiminimax", "b": "Imitation", "hands": 5000, "winner": "Expectiminimax", "step": 10, "curve": [0.0, 8.0, 20.5, 39.0, 8.0, 17.0, -7.0, -13.5, -29.5, -47.0, -29.5, -15.0, -24.5, -38.5, -57.0, -69.0, -67.0, -60.0, -50.5, -46.5, -47.5, -66.5, -65.5, -53.5, -81.5, -107.0, -69.5, -37.5, -3.5, -7.0, -14.0, -3.5, 7.5, 4.5, -1.0, -20.5, -25.0, -63.5, -58.0, -54.0, -25.5, -2.0, 6.0, 13.5, 37.5, 34.0, 39.5, 44.0, 1.5, 23.5, 25.5, 32.5, 61.5, 67.0, 83.5, 114.5, 117.0, 133.5, 115.0, 119.0, 104.0, 86.0, 94.0, 106.0, 123.5, 106.0, 84.0, 79.5, 84.5, 81.0, 73.5, 65.0, 43.5, 76.5, 72.5, 90.0, 97.0, 136.0, 148.0, 129.5, 137.0, 143.0, 123.0, 126.5, 109.0, 113.5, 113.5, 113.0, 104.0, 101.5, 107.5, 139.0, 159.0, 157.5, 154.0, 147.0, 162.5, 145.0, 150.5, 156.5, 136.5, 161.0, 214.5, 209.0, 233.0, 241.5, 212.5, 198.5, 167.0, 147.5, 148.5, 159.0, 174.5, 176.5, 155.0, 167.5, 194.0, 165.5, 165.0, 176.0, 197.0, 200.0, 204.5, 208.0, 199.0, 175.5, 172.5, 190.0, 235.5, 245.0, 227.5, 233.0, 241.0, 230.0, 228.0, 207.5, 205.0, 220.0, 221.0, 223.5, 232.0, 223.0, 222.0, 264.0, 290.0, 272.0, 264.5, 281.0, 254.5, 274.0, 298.0, 301.0, 303.0, 304.5, 310.5, 307.0, 332.5, 355.0, 337.5, 347.5, 338.5, 337.0, 367.0, 347.5, 378.5, 371.5, 388.0, 395.0, 422.5, 450.5, 459.0, 457.5, 473.5, 440.0, 457.5, 468.0, 466.0, 483.0, 480.0, 489.0, 500.5, 500.5, 520.5, 517.0, 494.0, 465.5, 479.5, 485.5, 455.0, 451.0, 445.5, 438.0, 458.5, 439.5, 476.5, 481.0, 498.0, 516.0, 511.0, 532.0, 531.0, 529.0, 530.5, 514.0, 522.0, 532.0, 543.5, 563.0, 569.0, 542.5, 550.5, 592.5, 598.5, 612.5, 609.5, 583.0, 573.5, 565.0, 576.0, 582.0, 558.5, 574.5, 584.5, 585.0, 555.5, 594.5, 610.0, 615.5, 627.0, 619.5, 623.0, 663.0, 672.0, 678.0, 666.0, 680.5, 654.0, 648.5, 679.5, 689.5, 656.0, 655.0, 657.5, 653.0, 654.0, 671.0, 706.0, 710.0, 708.0, 706.5, 698.5, 660.0, 639.0, 641.5, 641.0, 635.5, 634.0, 629.5, 626.5, 640.0, 645.5, 646.0, 657.5, 656.5, 658.5, 649.0, 670.0, 692.5, 703.0, 695.5, 656.5, 639.0, 623.5, 628.0, 658.0, 668.5, 667.0, 697.0, 689.0, 693.0, 702.5, 687.5, 677.5, 676.5, 681.5, 693.0, 707.5, 720.5, 744.0, 727.0, 754.0, 728.5, 761.0, 785.5, 770.0, 770.0, 793.5, 806.5, 800.0, 821.0, 839.5, 867.5, 877.0, 885.5, 912.5, 908.5, 920.5, 896.0, 924.0, 927.0, 920.5, 913.0, 903.5, 890.5, 912.5, 933.0, 954.0, 952.0, 965.0, 943.5, 942.0, 966.5, 959.5, 973.0, 980.0, 977.5, 1015.0, 1006.5, 995.5, 997.0, 1022.0, 1033.0, 1012.0, 1033.0, 1047.5, 1048.5, 1051.5, 1072.5, 1102.5, 1109.5, 1118.5, 1108.0, 1112.0, 1108.5, 1115.5, 1111.5, 1100.0, 1129.5, 1116.0, 1098.0, 1105.5, 1100.0, 1095.0, 1089.5, 1087.0, 1112.0, 1104.0, 1108.0, 1111.0, 1117.5, 1123.5, 1142.5, 1124.5, 1120.0, 1145.0, 1126.0, 1170.5, 1165.5, 1216.0, 1223.5, 1233.5, 1238.0, 1226.0, 1211.0, 1252.5, 1217.0, 1215.0, 1206.0, 1248.0, 1243.5, 1250.0, 1274.5, 1243.5, 1210.5, 1211.0, 1222.5, 1224.0, 1233.0, 1256.5, 1283.5, 1292.5, 1281.0, 1243.5, 1270.0, 1259.5, 1261.5, 1270.0, 1287.5, 1252.5, 1252.5, 1255.0, 1249.0, 1266.5, 1283.5, 1279.0, 1303.0, 1333.0, 1356.0, 1364.0, 1342.0, 1359.5, 1383.5, 1373.5, 1372.0, 1380.5, 1390.0, 1414.5, 1422.5, 1440.0, 1454.5, 1453.5, 1448.5, 1482.0, 1513.5, 1524.0, 1534.5, 1512.0, 1495.5, 1503.5, 1516.0, 1522.0, 1518.0, 1492.0, 1497.5, 1484.0, 1512.0, 1515.0, 1531.5, 1543.5, 1518.5, 1550.5, 1549.0, 1550.5, 1531.0, 1539.0, 1537.0, 1548.0, 1549.0, 1566.0, 1568.0, 1582.5, 1590.5, 1608.5, 1603.0, 1622.0, 1586.5, 1574.5, 1601.0, 1619.0, 1609.0, 1597.0, 1598.5, 1607.0, 1611.5, 1615.0, 1629.5, 1638.0, 1641.0, 1663.5, 1692.5, 1683.5, 1656.5, 1697.5, 1701.5, 1712.5, 1716.5, 1758.5, 1740.0, 1758.0, 1760.5, 1723.5, 1690.5, 1682.0, 1684.0, 1656.0, 1657.0, 1675.5, 1662.0, 1684.5, 1665.0, 1706.5, 1699.0, 1698.0, 1735.5, 1744.5, 1744.5, 1749.0, 1781.0, 1791.0, 1775.5, 1811.0]}]};
 const SUIT = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const STREETS = ["Preflop", "Flop", "Turn", "River"];
 const streetOf = n => STREETS[[0, 3, 4, 5].indexOf(n)] || "Preflop";
-const key = p => p === "Expectiminimax" ? "emm" : "imi";
+const key = p => p === "Expectiminimax" ? "emm" : p === "Imitation" ? "imi" : "call";
 const fmt = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
+const fmtInt = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.round(Math.abs(v)).toLocaleString();
+const fmt2 = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+const $ = id => document.getElementById(id);
+
+/* ---------- mode switch ---------- */
+function setMode(m) {
+  $("view-hands").hidden = m !== "hands";
+  $("view-tour").hidden = m !== "tour";
+  $("mode-hands").setAttribute("aria-selected", m === "hands");
+  $("mode-tour").setAttribute("aria-selected", m === "tour");
+  if (m !== "hands") stop();
+  if (m !== "tour") tStop();
+}
+$("mode-hands").onclick = () => setMode("hands");
+$("mode-tour").onclick = () => setMode("tour");
+if (!BRACKET) $("mode-tour").hidden = true;
+
+/* ---------- example hands ---------- */
 let hi = 0, step = 0, timer = null, prevBoardLen = 0;
 
 function cardEl(c, isNew) {
@@ -181,78 +242,65 @@ function cardEl(c, isNew) {
   d.innerHTML = `<div class="in"><span class="r">${r}</span><span class="s">${SUIT[s]}</span></div>`;
   return d;
 }
-
-function lastStep() { return HANDS[hi].steps.length + 1; }
+const lastStep = () => HANDS[hi].steps.length + 1;
 
 function render() {
   const h = HANDS[hi], n = h.steps.length;
   const isEnd = step === n + 1, a = step >= 1 && step <= n ? h.steps[step - 1] : null;
 
-  // seats
   for (const p of ["Expectiminimax", "Imitation"]) {
-    const k = key(p), box = document.getElementById("cards-" + k);
-    box.replaceChildren(...h.hands[p].map(c => cardEl(c)));
+    const k = key(p);
+    $("cards-" + k).replaceChildren(...h.hands[p].map(c => cardEl(c)));
     const mine = h.steps.slice(0, Math.min(step, n)).filter(s => s.player === p);
-    const bub = document.getElementById("bub-" + k);
+    const bub = $("bub-" + k);
     bub.textContent = mine.length ? mine[mine.length - 1].action : "";
     bub.classList.toggle("fresh", !!a && a.player === p);
-    document.getElementById("seat-" + k).classList.toggle("win", isEnd && h.winner === p);
+    $("seat-" + k).classList.toggle("win", isEnd && h.winner === p);
   }
 
-  // board + pot
   const board = isEnd ? h.board : a ? a.board : [];
-  const slots = [0, 1, 2, 3, 4].map(i => cardEl(board[i], board[i] && i >= prevBoardLen));
-  document.getElementById("board").replaceChildren(...slots);
+  $("board").replaceChildren(...[0, 1, 2, 3, 4].map(i => cardEl(board[i], board[i] && i >= prevBoardLen)));
   prevBoardLen = board.length;
-  document.getElementById("street").textContent = isEnd ? (h.showdown ? "Showdown" : "Hand over") : streetOf(board.length);
-  const pot = isEnd ? h.final_pot : a ? a.pot_after : 1.5;
-  document.getElementById("pot").textContent = `Pot ${pot.toFixed(1)} BB`;
+  $("street").textContent = isEnd ? (h.showdown ? "Showdown" : "Hand over") : streetOf(board.length);
+  $("pot").textContent = `Pot ${(isEnd ? h.final_pot : a ? a.pot_after : 1.5).toFixed(1)} BB`;
 
-  // panel
-  const panel = document.getElementById("panel");
+  const panel = $("panel");
   if (step === 0) {
-    panel.innerHTML = `<div class="who"><h2>Cards dealt</h2></div>
-      <p class="how">Blinds are in: 0.5 BB and 1 BB. Press Next to see each decision and why the AI made it.</p>
-      <div class="note"><b style="color:var(--emm)">Expectiminimax</b> estimates its win chance by simulating random endings, then searches the betting tree and takes the action with the highest expected value.</div>
-      <div class="note"><b style="color:var(--imi)">Imitation</b> is a neural network trained on ACPC competition hands. It picks the action it thinks a strong player would take.</div>`;
+    panel.innerHTML = `<div class="who"><h2>${h.title}</h2></div>
+      <div class="legend">
+        <div><span class="dot" style="background:var(--emm)"></span><span><b>Expectiminimax</b> searches ahead and picks the move with the highest expected value</span></div>
+        <div><span class="dot" style="background:var(--imi)"></span><span><b>Imitation</b> is a neural network that copies moves from competition hands</span></div>
+      </div>`;
   } else if (isEnd) {
-    const e = h.payoff.Expectiminimax, names = h.hand_names;
-    const folder = !h.showdown ? h.steps[n - 1].player : null;
-    panel.innerHTML = `<div class="who"><span class="dot" style="background:var(--${key(h.winner)})"></span><h2>${h.winner} wins ${Math.abs(e).toFixed(1)} BB</h2></div>
-      <div class="result">
-        ${["Expectiminimax", "Imitation"].map(p => `<div class="line"><span style="color:var(--${key(p)});font-weight:600">${p}</span>
-          <span>${names ? names[p] : (p === folder ? "Folded" : "Opponent folded")}</span>
-          <span class="delta ${h.payoff[p] > 0 ? "up" : "down"}">${fmt(h.payoff[p])} BB</span></div>`).join("")}
-      </div>
-      <p class="note">${h.title}</p>`;
+    const names = h.hand_names, folder = !h.showdown ? h.steps[n - 1].player : null;
+    panel.innerHTML = `<div class="who"><span class="dot" style="background:var(--${key(h.winner)})"></span><h2>${h.winner} wins ${Math.abs(h.payoff.Expectiminimax).toFixed(1)} BB</h2></div>
+      <div class="result">${["Expectiminimax", "Imitation"].map(p => `<div class="line">
+        <span style="color:var(--${key(p)});font-weight:600">${p}</span>
+        <span>${names ? names[p] : (p === folder ? "Folded" : "Opponent folded")}</span>
+        <span class="delta ${h.payoff[p] > 0 ? "up" : "down"}">${fmt(h.payoff[p])} BB</span></div>`).join("")}</div>`;
   } else if (a.values) {
     const acts = Object.keys(a.values), max = Math.max(...acts.map(x => Math.abs(a.values[x])), 0.5);
     panel.innerHTML = `<div class="who"><span class="dot" style="background:var(--emm)"></span><h2>Expectiminimax: ${a.action}</h2></div>
-      <div><div class="label">Estimated chance to win</div>
+      <div><div class="label">Chance to win</div>
         <div style="display:flex;align-items:center;gap:12px"><span class="big">${Math.round(a.strength * 100)}%</span>
         <div class="meter" style="flex:1"><i style="width:${a.strength * 100}%"></i></div></div></div>
-      <div class="bars"><div class="label">Expected value of each action (BB)</div>
+      <div class="bars"><div class="label">Expected value (BB)</div>
         ${acts.map(x => { const v = a.values[x], w = Math.abs(v) / max * 50;
           return `<div class="bar ${x === a.action ? "chosen" : ""}"><span class="act">${x}</span>
             <div class="track"><span class="zero"></span><i style="left:${v >= 0 ? 50 : 50 - w}%;width:${w}%;background:var(${v >= 0 ? "--pos" : "--neg"})"></i></div>
             <span class="val">${fmt(v)}</span></div>`; }).join("")}
-      </div>
-      <p class="how">Assumes Imitation always answers with the move that is worst for Expectiminimax.</p>`;
+      </div>`;
   } else {
-    const acts = Object.keys(a.probs);
     panel.innerHTML = `<div class="who"><span class="dot" style="background:var(--imi)"></span><h2>Imitation: ${a.action}</h2></div>
-      <div class="bars"><div class="label">Network's probability for each legal action</div>
-        ${acts.map(x => { const p = a.probs[x];
+      <div class="bars"><div class="label">Probability</div>
+        ${Object.keys(a.probs).map(x => { const p = a.probs[x];
           return `<div class="bar ${x === a.action ? "chosen" : ""}"><span class="act">${x}</span>
             <div class="track"><i style="left:0;width:${p * 100}%;background:var(--imi)"></i></div>
             <span class="val">${Math.round(p * 100)}%</span></div>`; }).join("")}
-      </div>
-      <p class="how">No search. It copies patterns it learned from competition hands.</p>`;
+      </div>`;
   }
 
-  // log
-  const log = document.getElementById("log"), items = [];
-  let bl = -1;
+  const items = []; let bl = -1;
   h.steps.slice(0, Math.min(step, n)).forEach((s, i) => {
     if (s.board.length !== bl) { bl = s.board.length; const t = document.createElement("span"); t.className = "sep"; t.textContent = streetOf(bl); items.push(t); }
     const c = document.createElement("span");
@@ -260,36 +308,128 @@ function render() {
     c.textContent = (s.player === "Expectiminimax" ? "EMM " : "IMI ") + s.action;
     items.push(c);
   });
-  log.replaceChildren(...items);
+  $("log").replaceChildren(...items);
 
-  document.getElementById("progress").textContent = isEnd ? "Result" : step === 0 ? "Deal" : `Decision ${step} of ${n}`;
-  document.getElementById("prev").disabled = step === 0;
-  document.getElementById("next").disabled = isEnd;
-  [...document.querySelectorAll(".tab")].forEach((t, i) => t.setAttribute("aria-selected", i === hi));
+  $("progress").textContent = isEnd ? "Result" : step === 0 ? "Deal" : `Move ${step} of ${n}`;
+  $("prev").disabled = step === 0;
+  $("next").disabled = isEnd;
+  [...document.querySelectorAll(".pick")].forEach((t, i) => t.setAttribute("aria-selected", i === hi));
 }
 
 function go(s) { step = Math.max(0, Math.min(lastStep(), s)); render(); if (step === lastStep()) stop(); }
-function stop() { clearInterval(timer); timer = null; document.getElementById("play").textContent = "▶ Play"; }
+function stop() { clearInterval(timer); timer = null; $("play").textContent = "▶ Play"; }
 function play() {
   if (timer) return stop();
   if (step === lastStep()) { prevBoardLen = 0; step = 0; render(); }
-  document.getElementById("play").textContent = "❚❚ Pause";
+  $("play").textContent = "❚❚ Pause";
   timer = setInterval(() => go(step + 1), 1700);
 }
 
-document.getElementById("tabs").replaceChildren(...HANDS.map((h, i) => {
-  const b = document.createElement("button"), e = h.payoff.Expectiminimax;
-  b.className = "tab"; b.id = "tab-" + i; b.setAttribute("role", "tab");
-  b.innerHTML = `${h.title} <span class="delta ${e > 0 ? "up" : "down"}">EMM ${fmt(e)}</span>`;
+$("hands").replaceChildren(...HANDS.map((h, i) => {
+  const b = document.createElement("button"), w = h.winner;
+  b.className = "pick"; b.setAttribute("role", "tab");
+  b.innerHTML = `<span class="win"><span class="dot" style="background:var(--${key(w)})"></span>${w} wins <b>${Math.abs(h.payoff[w]).toFixed(0)} BB</b></span>
+    <span class="what">${h.title}</span>`;
   b.onclick = () => { stop(); hi = i; prevBoardLen = 0; go(0); };
   return b;
 }));
-document.getElementById("prev").onclick = () => { stop(); go(step - 1); };
-document.getElementById("next").onclick = () => { stop(); go(step + 1); };
-document.getElementById("play").onclick = play;
+$("prev").onclick = () => { stop(); go(step - 1); };
+$("next").onclick = () => { stop(); go(step + 1); };
+$("play").onclick = play;
 document.addEventListener("keydown", e => {
+  if ($("view-hands").hidden) return;
   if (e.key === "ArrowRight") { stop(); go(step + 1); }
   if (e.key === "ArrowLeft") { stop(); go(step - 1); }
 });
 render();
+
+/* ---------- tournament ---------- */
+let tm = 0, tk = 0, tRaf = null, tLast = 0;
+const MATCH_MS = 7000, PAUSE_MS = 1200;
+const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function tState(i) { // "next" | "live" | "done"
+  if (i < tm) return "done";
+  if (i > tm) return "next";
+  return tk >= BRACKET.matches[i].curve.length - 1 ? "done" : (tRaf || tk > 0 ? "live" : "next");
+}
+function rowHtml(name, score, cls) {
+  return `<div class="row ${cls}"><span><span class="dot" style="background:var(--${key(name)})"></span>${name}${cls === "won" ? " ✓" : ""}</span><span class="score">${score}</span></div>`;
+}
+function matchCard(i) {
+  const m = BRACKET.matches[i], st = tState(i), c = m.curve, kk = i === tm ? tk : (st === "done" ? c.length - 1 : 0);
+  const avg = kk ? c[kk] / (kk * m.step) : 0;
+  const sa = st === "next" ? "" : fmt2(avg), sb = st === "next" ? "" : fmt2(-avg);
+  const ca = st === "done" ? (m.winner === m.a ? "won" : "lost") : "", cb = st === "done" ? (m.winner === m.b ? "won" : "lost") : "";
+  const tag = st === "next" ? "Up next" : st === "live" ? "Playing…" : "BB per hand";
+  return `<div class="match ${st === "live" ? "live" : ""}"><span class="tag">${m.stage} · ${tag}</span>${rowHtml(m.a, sa, ca)}${rowHtml(m.b, sb, cb)}</div>`;
+}
+function tRender() {
+  const M = BRACKET.matches, semis = M.filter(m => m.stage.startsWith("Semi")).map(m => M.indexOf(m)),
+        fin = M.findIndex(m => m.stage === "Final"), done = tm === M.length - 1 && tState(M.length - 1) === "done";
+  const champ = done ? M[M.length - 1].winner : null;
+  $("bracket").innerHTML = `
+    <div class="col"><h3>Semifinals</h3>${semis.map(matchCard).join("")}</div><div class="join"></div>
+    <div class="col"><h3>Final</h3>${fin >= 0 ? matchCard(fin) : ""}</div><div class="join"></div>
+    <div class="col"><h3>Champion</h3><div class="champ ${champ ? "on" : ""}">
+      ${champ ? `<span class="n" style="color:var(--${key(champ)})">${champ}</span>` : `<span class="n" style="color:var(--muted)">?</span>`}</div></div>`;
+
+  const m = M[tm], c = m.curve, kk = tk, hands = kk * m.step, tot = c[kk], avg = hands ? tot / hands : 0;
+  $("t-title").textContent = `${m.stage}: ${m.a} vs ${m.b}`;
+  $("t-tally").innerHTML = `
+    <div><span class="label">Hands played</span><span class="v">${hands.toLocaleString()} / ${m.hands.toLocaleString()}</span></div>
+    <div><span class="label" style="color:var(--${key(m.a)})">${m.a} total</span><span class="v">${fmtInt(tot)} BB</span></div>
+    <div><span class="label">Per hand</span><span class="v">${fmt2(avg)} BB</span></div>`;
+  $("t-chart").innerHTML = chartSvg(m, kk);
+  $("t-play").textContent = tRaf ? "❚❚ Pause" : (done ? "▶ Watch again" : "▶ Play tournament");
+}
+function chartSvg(m, kk) {
+  const W = 640, H = 230, L = 52, R = 150, T = 14, B = 26, c = m.curve;
+  const raw = Math.max(...c.map(Math.abs), 1), unit = raw > 2000 ? 1000 : raw > 500 ? 500 : 100;
+  const top = Math.ceil(raw / unit) * unit, lim = top * 1.1, n = c.length - 1;
+  const x = i => L + (W - L - R) * i / n, y = v => T + (H - T - B) * (1 - (v + lim) / (2 * lim));
+  const path = s => c.slice(0, kk + 1).map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(s * v).toFixed(1)}`).join("");
+  const end = (s, name) => kk ? `<circle cx="${x(kk)}" cy="${y(s * c[kk])}" r="4.5" fill="var(--${key(name)})" stroke="var(--surface)" stroke-width="2"/>
+      <text x="${x(kk) + 9}" y="${y(s * c[kk]) + 4}" font-size="12" font-weight="700" fill="var(--fg)">${name} ${fmtInt(s * c[kk])}</text>` : "";
+  const tick = v => `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString()}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Running total of big blinds won">
+    <line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)" stroke-width="1"/>
+    <line x1="${L}" x2="${W - R}" y1="${y(top)}" y2="${y(top)}" stroke="var(--line)"/>
+    <line x1="${L}" x2="${W - R}" y1="${y(-top)}" y2="${y(-top)}" stroke="var(--line)"/>
+    ${tick(top)}${tick(0)}${tick(-top)}
+    <text x="${L}" y="${H - 6}" font-size="11" fill="var(--muted)">0</text>
+    <text x="${W - R}" y="${H - 6}" text-anchor="end" font-size="11" fill="var(--muted)">${m.hands.toLocaleString()} hands</text>
+    <path d="${path(-1)}" fill="none" stroke="var(--${key(m.b)})" stroke-width="2"/>
+    <path d="${path(1)}" fill="none" stroke="var(--${key(m.a)})" stroke-width="2.4"/>
+    ${end(-1, m.b)}${end(1, m.a)}
+  </svg>`;
+}
+function tFrame(ts) {
+  const m = BRACKET.matches[tm], n = m.curve.length - 1;
+  if (!tLast) tLast = ts;
+  const dt = ts - tLast; tLast = ts;
+  if (tk < n) {
+    tk = reduce ? n : Math.min(n, tk + Math.max(1, Math.round(n * dt / MATCH_MS)));
+    tRender(); tRaf = requestAnimationFrame(tFrame); return;
+  }
+  if (tm < BRACKET.matches.length - 1) { // pause, then next match
+    tRaf = null; tRender();
+    tRaf = setTimeout(() => { tm++; tk = 0; tLast = 0; tRaf = requestAnimationFrame(tFrame); }, PAUSE_MS);
+    return;
+  }
+  tRaf = null; tRender();
+}
+function tStop() { if (tRaf) { cancelAnimationFrame(tRaf); clearTimeout(tRaf); } tRaf = null; if (BRACKET) tRender(); }
+$("t-play").onclick = () => {
+  if (tRaf) return tStop();
+  const M = BRACKET.matches;
+  if (tm === M.length - 1 && tk === M[tm].curve.length - 1) { tm = 0; tk = 0; }
+  tLast = 0; tRaf = requestAnimationFrame(tFrame); tRender();
+};
+$("t-skip").onclick = () => {
+  const running = !!tRaf; tStop(); tk = BRACKET.matches[tm].curve.length - 1; tRender();
+  if (running) { tLast = 0; tRaf = requestAnimationFrame(tFrame); }
+};
+$("t-reset").onclick = () => { tStop(); tm = 0; tk = 0; tRender(); };
+if (BRACKET) tRender();
 </script>
