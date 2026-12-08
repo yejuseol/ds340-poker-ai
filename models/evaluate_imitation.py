@@ -17,14 +17,11 @@ RESULTS_DIR = Path("results")
 
 RESULTS_DIR.mkdir(exist_ok=True)
 
-# Action IDs used in our dataset
 ACTION_NAMES = ["Call", "Raise", "Fold", "Check"]
 
-# Load the test dataset
 X_test = np.load(DATA_DIR / "X_test.npy")
 y_test = np.load(DATA_DIR / "y_test.npy")
 
-# Load your trained neural network
 model = ImitationNet(input_size=108, num_actions=4)
 
 model.load_state_dict(
@@ -37,13 +34,11 @@ model.load_state_dict(
 
 model.eval()
 
-# Make predictions
 with torch.no_grad():
     inputs = torch.tensor(X_test, dtype=torch.float32)
     outputs = model(inputs)
     predictions = outputs.argmax(dim=1).numpy()
 
-# Print results by action
 print("=== CLASSIFICATION REPORT ===")
 print(
     classification_report(
@@ -55,7 +50,6 @@ print(
     )
 )
 
-# Create confusion matrix
 cm = confusion_matrix(
     y_test,
     predictions,
