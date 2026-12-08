@@ -3,11 +3,10 @@ import random
 from search.hand_strength import FULL_DECK, hand_strength
 
 ME, OPP = 0, 1
-BOARD_SIZE = [0, 3, 4, 5]  # public cards in each round (preflop, flop, turn, river)
+BOARD_SIZE = [0, 3, 4, 5]
 
 
 def raise_amount(round_idx):
-    # RLCard: raise is 2 chips preflop and flop, 4 chips on turn and river
     return 2 if round_idx < 2 else 4
 
 
@@ -27,13 +26,11 @@ class ExpectiminimaxAgent:
 
     def __init__(self, n_rollouts=300, lookahead=0, chance_samples=5,
                  opponent="min", seed=None):
-        self.n_rollouts = n_rollouts          # Monte Carlo rollouts per hand strength
-        self.lookahead = lookahead            # extra betting rounds to search after this one
-        self.chance_samples = chance_samples  # sampled next boards at each chance node
-        self.opponent = opponent              # "min" or "avg"
+        self.n_rollouts = n_rollouts
+        self.lookahead = lookahead
+        self.chance_samples = chance_samples
+        self.opponent = opponent
         self.rng = random.Random(seed)
-
-    # ---------- RLCard interface ----------
 
     def step(self, state):
         action, _ = self.eval_step(state)
@@ -56,18 +53,15 @@ class ExpectiminimaxAgent:
         best = max(values, key=values.get)
         return best, {"values": values, "strength": self._strength(obs["public_cards"])}
 
-    # ---------- building the search ----------
-
     def _root_state(self, obs, action_record):
         round_idx = BOARD_SIZE.index(len(obs["public_cards"]))
-        # replay the betting so far to find how many players have acted this round
         not_raise, raises = 0, 0
         for _, a in action_record:
             if a == "raise":
                 not_raise, raises = 1, raises + 1
             elif a in ("call", "check"):
                 not_raise += 1
-            if not_raise >= 2:  # round over, next round starts fresh
+            if not_raise >= 2:
                 not_raise, raises = 0, 0
         me_in = obs["my_chips"]
         return {
@@ -107,7 +101,7 @@ class ExpectiminimaxAgent:
             s["not_raise"] = 1
 
         s["to_act"] = OPP if actor == ME else ME
-        if s["not_raise"] >= 2:  # betting round is over
+        if s["not_raise"] >= 2:
             return self._end_of_round(s, board, depth)
         return self._node(s, board, depth)
 
@@ -124,7 +118,6 @@ class ExpectiminimaxAgent:
         if s["round"] == 3 or depth == 0:
             return self._strength(board) * pot - s["me_in"]
 
-        # chance node: average over sampled next cards
         nxt = s["round"] + 1
         new_s = dict(s, round=nxt, raises=0, not_raise=0)  # to_act already = player after the closer
         total = 0.0
@@ -132,7 +125,6 @@ class ExpectiminimaxAgent:
             total += self._node(new_s, new_board, depth - 1)
         return total / self.chance_samples
 
-    # ---------- helpers ----------
 
     def _strength(self, board):
         key = tuple(board)
@@ -141,7 +133,6 @@ class ExpectiminimaxAgent:
         return self._cache[key]
 
     def _next_boards(self, board, size):
-        # sample the same next boards for every branch so hand strength can be reused
         key = ("next", tuple(board))
         if key not in self._cache:
             used = set(self.hand) | set(board)
