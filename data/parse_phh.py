@@ -5,10 +5,8 @@ from pathlib import Path
 
 from pokerkit import HandHistory
 
-# Location of your downloaded dataset
 DATA_PATH = Path("data/raw/acpc-fixedlimit.phhs.gz")
 
-# Check that the file exists
 if not DATA_PATH.exists():
     raise FileNotFoundError(
         f"Dataset not found: {DATA_PATH}"
@@ -19,7 +17,6 @@ with gzip.open(DATA_PATH, "rb") as f:
 
 print("Total hands:", len(hands))
 
-# Keep two-player Fixed-Limit Hold'em
 heads_up_hands = [
     h for h in hands
     if h.variant == "FT"
@@ -47,7 +44,6 @@ def snapshot(state):
 
 print("\n=== EXTRACTING TRAINING EXAMPLES ===")
 
-# RLCard Limit Hold'em action IDs
 ACTION_IDS = {
     "call": 0,
     "raise": 1,
@@ -119,11 +115,9 @@ for hand_id, hand in enumerate(heads_up_hands):
 
             records.append(record)
 
-        # Capture values before the next replay transition
         previous = snapshot(state)
 
 
-# Save the extracted decisions
 output_path = Path("data/processed/decisions.jsonl")
 output_path.parent.mkdir(parents=True, exist_ok=True)
 
