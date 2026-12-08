@@ -15,7 +15,6 @@ EPOCHS = 20
 BATCH_SIZE = 64
 LEARNING_RATE = 0.001
 
-# Load prepared datasets
 def load_data(split):
     X = np.load(DATA_DIR / f"X_{split}.npy")
     y = np.load(DATA_DIR / f"y_{split}.npy")
@@ -39,7 +38,6 @@ test_loader = DataLoader(
     test_data, batch_size=BATCH_SIZE
 )
 
-# Initialize neural network
 torch.manual_seed(42)
 model = ImitationNet(input_size=108, num_actions=4)
 
@@ -65,7 +63,6 @@ def evaluate(loader):
     return correct / total
 
 
-# Compare against always predicting the most common action
 train_labels = train_data.tensors[1].numpy()
 test_labels = test_data.tensors[1].numpy()
 
@@ -77,7 +74,6 @@ baseline_accuracy = np.mean(
 print("Majority-class test accuracy:",
       f"{baseline_accuracy:.3f}")
 
-# Train network
 best_val_accuracy = 0.0
 patience = 5
 epochs_without_improvement = 0
@@ -123,7 +119,6 @@ for epoch in range(EPOCHS):
         print(f"Early stopping at epoch {epoch + 1}")
         break
 
-# Evaluate best saved model on unseen test data
 model.load_state_dict(
     torch.load(MODEL_PATH, map_location="cpu",
                weights_only=True)
