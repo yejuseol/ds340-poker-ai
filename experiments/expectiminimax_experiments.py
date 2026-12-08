@@ -32,7 +32,6 @@ class Timed:
 
 
 CONFIGS = [
-    # (experiment, n_rollouts, lookahead, opponent)
     ("rollouts", 100, 0, "min"),
     ("rollouts", 300, 0, "min"),
     ("rollouts", 1000, 0, "min"),
