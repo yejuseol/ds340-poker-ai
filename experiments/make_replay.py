@@ -19,14 +19,13 @@ from treys import Evaluator
 
 from search.hand_strength import to_treys
 
-# (hand index, short title)
 PICKS = [
     (2591, "Two pair beats a missed flush draw"),
     (86, "Keeps raising until Imitation folds"),
     (49, "Imitation bluffs and Expectiminimax folds"),
     (244, "Higher flush wins a big pot"),
 ]
-BB = 2  # chips per big blind in RLCard
+BB = 2
 
 
 def final_hand_name(hand, board, ev):
